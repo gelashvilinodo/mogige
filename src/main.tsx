@@ -225,6 +225,7 @@ function App() {
       terminal,
     } = useRoom(session),
     { installed, install } = useInstall();
+  const guessList = useRef<HTMLDivElement>(null);
   const input = useRef<HTMLInputElement>(null),
     r = g?.rounds.at(-1),
     me = g?.players.find((p) => p.id === session?.id),
@@ -234,6 +235,51 @@ function App() {
     pending = own.some((x) => x.status === "pending"),
     myBest =
       r?.progress?.[session?.id || ""]?.best || best(r, session?.id || "");
+  const bestGuess = own.reduce<(typeof own)[number] | undefined>(
+    (top, item) => item.status === "scored" && (!top || item.score! > top.score!) ? item : top,
+    undefined,
+  );
+  useEffect(() => {
+    const list = guessList.current;
+    if (list) list.scrollTop = list.scrollHeight;
+  }, [r?.id, own.length, own.at(-1)?.status]);
+  useEffect(() => {
+    const root = document.documentElement;
+    const viewport = window.visualViewport;
+    const update = () => {
+      const viewport = window.visualViewport;
+      root.style.setProperty("--game-viewport-bottom", `${(viewport?.offsetTop || 0) + (viewport?.height || window.innerHeight)}px`);
+      root.style.setProperty("--game-viewport-height", `${viewport?.height || window.innerHeight}px`);
+      root.toggleAttribute("data-guess-focused", !!input.current && document.activeElement === input.current);
+      if (input.current && document.activeElement === input.current && guessList.current) {
+        guessList.current.scrollTop = guessList.current.scrollHeight;
+      }
+    };
+    let frame = 0;
+    let settling = 0;
+    const schedule = () => {
+      cancelAnimationFrame(frame);
+      clearTimeout(settling);
+      frame = requestAnimationFrame(update);
+      settling = window.setTimeout(update, 180);
+    };
+    update();
+    document.addEventListener("focusin", schedule);
+    document.addEventListener("focusout", schedule);
+    window.addEventListener("resize", schedule);
+    viewport?.addEventListener("resize", schedule);
+    viewport?.addEventListener("scroll", schedule);
+    return () => {
+      cancelAnimationFrame(frame);
+      clearTimeout(settling);
+      document.removeEventListener("focusin", schedule);
+      document.removeEventListener("focusout", schedule);
+      window.removeEventListener("resize", schedule);
+      viewport?.removeEventListener("resize", schedule);
+      viewport?.removeEventListener("scroll", schedule);
+      root.removeAttribute("data-guess-focused");
+    };
+  }, [g?.phase, r?.id]);
   const sorted = g
     ? [...g.players].sort(
         (a, b) =>
@@ -995,51 +1041,9 @@ function App() {
                             <span style={{ width: `${myBest}%` }} />
                           </div>
                           <p className="heat-label">
-                            {own.some((x) => x.status === "scored")
-                              ? heat(myBest)
-                              : "პირველი ვარაუდით დაიწყე"}
+                            {bestGuess ? <><strong className="best-word">{bestGuess.text}</strong><span> · {heat(myBest)}</span></> : "პირველი ვარაუდით დაიწყე"}
                           </p>
-                          <form
-                            className="guess-form"
-                            onSubmit={(e) => {
-                              e.preventDefault();
-                              submitGuess();
-                            }}
-                          >
-                            <label>
-                              შენი ვარაუდი
-                              <input
-                                ref={input}
-                                value={guess}
-                                maxLength={32}
-                                autoComplete="off"
-                                autoCapitalize="none"
-                                placeholder="ჩაწერე ერთი ქართული სიტყვა"
-                                disabled={!connected}
-                                enterKeyHint="send"
-                                onChange={(e) => setGuess(e.target.value)}
-                              />
-                            </label>
-                            <button
-                              className="primary full"
-                              onPointerDown={(e) => e.preventDefault()}
-                              disabled={!connected || pending || !guess.trim()}
-                            >
-                              {pending ? (
-                                <span className="spinner" />
-                              ) : (
-                                <Search size={19} />
-                              )}{" "}
-                              {pending
-                                ? "სიტყვა ფასდება…"
-                                : "რამდენად ახლოს ვარ?"}
-                            </button>
-                          </form>
-                          <p className="hint">
-                            გამოიყენე საწყისი ფორმა. მხოლოდ ზუსტი პასუხი იგებს.
-                          </p>
-                        </section>
-                        <section className="panel guesses-panel">
+                        <section className="guesses-panel" aria-label="შენი მცდელობები">
                           <div className="section-heading">
                             <h2>შენი მცდელობები</h2>
                             <span className="count">{own.length}</span>
@@ -1054,16 +1058,8 @@ function App() {
                               </p>
                             </div>
                           ) : (
-                            <div className="guess-list">
-                              {[...own]
-                                .sort(
-                                  (a, b) =>
-                                    (b.status === "pending" ? 1 : 0) -
-                                      (a.status === "pending" ? 1 : 0) ||
-                                    (b.score ?? -1) - (a.score ?? -1) ||
-                                    b.at - a.at,
-                                )
-                                .map((x) => (
+                            <div className="guess-list" ref={guessList} tabIndex={0} aria-label="მცდელობები ძველიდან ახლისკენ">
+                              {own.map((x) => (
                                   <div
                                     className={`guess-row ${x.status === "scored" && x.score! >= 65 ? "near" : ""}`}
                                     key={x.id}
@@ -1102,6 +1098,47 @@ function App() {
                             </div>
                           )}
                         </section>
+                          <form
+                            className="guess-form"
+                            onSubmit={(e) => {
+                              e.preventDefault();
+                              submitGuess();
+                            }}
+                          >
+                            <label>
+                              <span className="guess-input-label">შენი ვარაუდი</span>
+                              <input
+                                ref={input}
+                                value={guess}
+                                maxLength={32}
+                                autoComplete="off"
+                                autoCapitalize="none"
+                                placeholder="ჩაწერე ერთი ქართული სიტყვა"
+                                disabled={!connected}
+                                enterKeyHint="send"
+                                onChange={(e) => setGuess(e.target.value)}
+                              />
+                            </label>
+                            <button
+                              className="primary full"
+                              onPointerDown={(e) => e.preventDefault()}
+                              disabled={!connected || pending || !guess.trim()}
+                            >
+                              {pending ? (
+                                <span className="spinner" />
+                              ) : (
+                                <Search size={19} />
+                              )}{" "}
+                              {pending
+                                ? "სიტყვა ფასდება…"
+                                : "რამდენად ახლოს ვარ?"}
+                            </button>
+                          </form>
+                          <p className="hint">
+                            გამოიყენე საწყისი ფორმა. მხოლოდ ზუსტი პასუხი იგებს.
+                          </p>
+                        </section>
+
                       </>
                     )}
                   </section>
