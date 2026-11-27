@@ -5,10 +5,9 @@ import {
   RESERVE_MICRO_USD as RESERVE,
   type Ledger,
 } from "./budget";
-import { evaluate, type JudgeEnv, type Evaluation } from "./anthropic";
+import { evaluate, PROMPT_VERSION, type JudgeEnv, type Evaluation } from "./anthropic";
 export type { JudgeEnv, Evaluation } from "./anthropic";
-const MODEL = "claude-haiku-5-5",
-  PROMPT_VERSION = "v1";
+const MODEL = "claude-haiku-5-5";
 export class WordJudge extends DurableObject<JudgeEnv> {
   inflight = new Map<string, Promise<Evaluation>>();
   constructor(ctx: DurableObjectState, env: JudgeEnv) {
