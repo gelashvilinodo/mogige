@@ -144,10 +144,6 @@ function App() {
         "--hub-vh",
         `${vv?.height || innerHeight}px`,
       );
-      document.documentElement.style.setProperty(
-        "--hub-vtop",
-        `${vv?.offsetTop || 0}px`,
-      );
     };
     let raf = 0,
       settle = 0;
@@ -157,16 +153,16 @@ function App() {
       raf = requestAnimationFrame(update);
       settle = window.setTimeout(update, 180);
     };
+    document.documentElement.classList.add("mogige-shell");
     update();
     window.addEventListener("resize", schedule);
     visualViewport?.addEventListener("resize", schedule);
-    visualViewport?.addEventListener("scroll", schedule);
     return () => {
       cancelAnimationFrame(raf);
       clearTimeout(settle);
       window.removeEventListener("resize", schedule);
       visualViewport?.removeEventListener("resize", schedule);
-      visualViewport?.removeEventListener("scroll", schedule);
+      document.documentElement.classList.remove("mogige-shell");
     };
   }, []);
   useEffect(() => {
@@ -305,7 +301,14 @@ function App() {
               }
             }}
           >
-            <img src={theme === "light" ? "/icons/day-logo.svg" : "/icons/night-logo.svg"} alt="" />
+            <img
+              src={
+                theme === "light"
+                  ? "/icons/day-logo.svg"
+                  : "/icons/night-logo.svg"
+              }
+              alt=""
+            />
             <span>
               მოგიგე<small>აბა, კიდევ ერთი ხელი!</small>
             </span>
@@ -420,7 +423,17 @@ function App() {
             <div className="hub-welcome">
               <section className="hub-hero">
                 <div className="hub-hero-brand">
-                  <img className="hub-party-symbol" src={theme === "light" ? "/icons/day-logo.svg" : "/icons/night-logo.svg"} width="112" height="85" alt="სამი მოთამაშის გამარჯვების სიმბოლო" />
+                  <img
+                    className="hub-party-symbol"
+                    src={
+                      theme === "light"
+                        ? "/icons/day-logo.svg"
+                        : "/icons/night-logo.svg"
+                    }
+                    width="112"
+                    height="85"
+                    alt="სამი მოთამაშის გამარჯვების სიმბოლო"
+                  />
                   <span className="hub-kicker">
                     მეგობრები · ერთი ოთახი · ბევრი თამაში
                   </span>
@@ -434,7 +447,6 @@ function App() {
                   <span>2–30 მოთამაშისთვის</span>
                   <span>ინდივიდუალურად ან გუნდურად</span>
                 </div>
-
               </section>
               <section className="panel hub-entry">
                 <div className="entry-tabs">

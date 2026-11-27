@@ -1,12 +1,23 @@
 :root {
   --hub-header: 80px;
   --hub-safe-top: env(safe-area-inset-top, 0px);
-  --hub-header-total: calc(var(--hub-header) + var(--hub-safe-top));
+  --hub-header-total: calc(var(--hub-header) + var(--hub-safe-top) + 1px);
   --hub-safe-bottom: env(safe-area-inset-bottom, 0px);
   --hub-bar: 52px;
+  --hub-safe-left: env(safe-area-inset-left, 0px);
+  --hub-safe-right: env(safe-area-inset-right, 0px);
 }
 .hub-header {
-  top: var(--hub-vtop, 0px);
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  background: var(--bg);
+  opacity: 1;
+  transform: none;
+  filter: none;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
   padding-top: var(--hub-safe-top);
   z-index: 60;
 }
@@ -14,7 +25,7 @@
   max-width: 1160px;
   margin: auto;
   height: var(--hub-header);
-  padding: 0 28px;
+  padding: 0 max(28px, var(--hub-safe-right)) 0 max(28px, var(--hub-safe-left));
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -58,10 +69,23 @@
   color: var(--accent);
 }
 .hub-main {
-  width: min(1104px, calc(100% - 56px));
-  margin: auto;
-  padding: calc(var(--hub-header-total) + 52px) 0
-    calc(24px + var(--hub-safe-bottom));
+  position: fixed;
+  top: var(--hub-header-total);
+  left: 0;
+  right: 0;
+  width: min(
+    1104px,
+    calc(
+      100% - max(28px, var(--hub-safe-left)) - max(28px, var(--hub-safe-right))
+    )
+  );
+  height: calc(var(--hub-vh, 100dvh) - var(--hub-header-total));
+  margin: 0 auto;
+  padding: 52px 0 calc(24px + var(--hub-safe-bottom));
+  overflow-y: auto;
+  overflow-x: hidden;
+  overscroll-behavior-y: contain;
+  -webkit-overflow-scrolling: touch;
 }
 .hub-welcome {
   display: grid;
@@ -442,7 +466,7 @@
   position: fixed;
   left: 0;
   right: 0;
-  top: calc(var(--hub-vtop, 0px) + var(--hub-header-total));
+  top: var(--hub-header-total);
   height: var(--hub-bar);
   z-index: 40;
   display: flex;
@@ -479,7 +503,7 @@
   position: fixed;
   left: 0;
   right: 0;
-  top: calc(var(--hub-vtop, 0px) + var(--hub-header-total) + var(--hub-bar));
+  top: calc(var(--hub-header-total) + var(--hub-bar));
   height: calc(
     var(--hub-vh, 100dvh) - var(--hub-header-total) - var(--hub-bar)
   );
@@ -543,7 +567,8 @@ html[data-hub-playing] body {
     --hub-bar: 44px;
   }
   .hub-header-inner {
-    padding: 0 15px;
+    padding: 0 max(15px, var(--hub-safe-right)) 0
+      max(15px, var(--hub-safe-left));
     gap: 6px;
   }
   .hub-brand {
@@ -569,8 +594,10 @@ html[data-hub-playing] body {
     margin-right: 2px;
   }
   .hub-main {
-    width: calc(100% - 30px);
-    padding-top: calc(var(--hub-header-total) + 25px);
+    width: calc(
+      100% - max(15px, var(--hub-safe-left)) - max(15px, var(--hub-safe-right))
+    );
+    padding-top: 25px;
   }
   .hub-welcome {
     grid-template-columns: 1fr;
@@ -707,7 +734,8 @@ html[data-hub-playing] body {
 }
 @media (max-width: 365px) {
   .hub-header-inner {
-    padding: 0 10px;
+    padding: 0 max(10px, var(--hub-safe-right)) 0
+      max(10px, var(--hub-safe-left));
   }
   .hub-brand small {
     display: none;
@@ -733,17 +761,48 @@ html[data-hub-playing] body {
   }
 }
 
+.hub-hero-brand {
+  display: flex;
+  align-items: center;
+  gap: 17px;
+}
+.hub-party-symbol {
+  display: block;
+  width: 112px;
+  height: auto;
+  flex-shrink: 0;
+  object-fit: contain;
+}
+.hub-hero-brand .hub-kicker {
+  max-width: 210px;
+  line-height: 1.8;
+}
 @media (max-width: 750px) {
-  html[data-keyboard-open] {
-    --hub-header: 52px;
-    --hub-bar: 36px;
+  .hub-hero-brand {
+    gap: 13px;
+  }
+  .hub-party-symbol {
+    width: 86px;
+    height: auto;
   }
 }
 
-.hub-hero-brand { display: flex; align-items: center; gap: 17px; }
-.hub-party-symbol { display: block; width: 112px; height: auto; flex-shrink: 0; object-fit: contain; }
-.hub-hero-brand .hub-kicker { max-width: 210px; line-height: 1.8; }
-@media (max-width: 750px) {
-  .hub-hero-brand { gap: 13px; }
-  .hub-party-symbol { width: 86px; height: auto; }
+/* Only the content pane scrolls; the header and status-bar background stay put. */
+html.mogige-shell,
+.mogige-shell body,
+.mogige-shell #root {
+  height: 100%;
+  overflow: hidden;
+  overscroll-behavior: none;
+}
+.mogige-shell body {
+  background: var(--bg);
+}
+.hub-gamebar {
+  padding-left: max(12px, var(--hub-safe-left));
+  padding-right: max(12px, var(--hub-safe-right));
+}
+.hub-game-frame {
+  left: var(--hub-safe-left);
+  right: var(--hub-safe-right);
 }
