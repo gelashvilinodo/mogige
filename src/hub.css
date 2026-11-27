@@ -31,9 +31,10 @@
   text-decoration: none;
 }
 .hub-brand img {
-  width: 45px;
-  height: 45px;
-  transform: rotate(-6deg);
+  width: 52px;
+  height: 40px;
+  object-fit: contain;
+  transform: none;
 }
 .hub-brand small {
   display: block;
@@ -96,13 +97,13 @@
   color: var(--muted);
   line-height: 1.9;
 }
-.hub-mini-games {
+.hub-facts {
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
   margin-top: 28px;
 }
-.hub-mini-games span {
+.hub-facts span {
   display: flex;
   align-items: center;
   gap: 6px;
@@ -550,8 +551,8 @@ html[data-hub-playing] body {
     gap: 8px;
   }
   .hub-brand img {
-    width: 38px;
-    height: 38px;
+    width: 44px;
+    height: 34px;
   }
   .hub-brand small {
     font-size: 9px;
@@ -590,11 +591,11 @@ html[data-hub-playing] body {
   .hub-hero p {
     font-size: 13px;
   }
-  .hub-mini-games {
+  .hub-facts {
     gap: 6px;
     margin-top: 17px;
   }
-  .hub-mini-games span {
+  .hub-facts span {
     padding: 6px 8px;
     font-size: 11px;
   }
@@ -737,4 +738,12 @@ html[data-hub-playing] body {
     --hub-header: 52px;
     --hub-bar: 36px;
   }
+}
+
+.hub-hero-brand { display: flex; align-items: center; gap: 17px; }
+.hub-party-symbol { display: block; width: 112px; height: auto; flex-shrink: 0; object-fit: contain; }
+.hub-hero-brand .hub-kicker { max-width: 210px; line-height: 1.8; }
+@media (max-width: 750px) {
+  .hub-hero-brand { gap: 13px; }
+  .hub-party-symbol { width: 86px; height: auto; }
 }

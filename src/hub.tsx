@@ -305,7 +305,7 @@ function App() {
               }
             }}
           >
-            <img src="/icon.svg" alt="" />
+            <img src={theme === "light" ? "/icons/day-logo.svg" : "/icons/night-logo.svg"} alt="" />
             <span>
               მოგიგე<small>აბა, კიდევ ერთი ხელი!</small>
             </span>
@@ -419,29 +419,22 @@ function App() {
           {!session ? (
             <div className="hub-welcome">
               <section className="hub-hero">
-                <span className="hub-kicker">
-                  მეგობრები · ერთი ოთახი · ბევრი თამაში
-                </span>
-                <h1>
-                  <span>შემოდი.</span> <span>შეკრიბე.</span>
-                  <em>მოგვიგე.</em>
-                </h1>
-                <p>
-                  ქალაქობანა, ხატვა თუ სიტყვების გამოცნობა?
-                  <br />
-                  ერთი ოთახი შექმენი და საღამო თქვენია.
-                </p>
-                <div className="hub-mini-games">
-                  {games.map((g) => {
-                    const Icon = icons[g.id];
-                    return (
-                      <span key={g.id}>
-                        <Icon size={17} />
-                        {g.name}
-                      </span>
-                    );
-                  })}
+                <div className="hub-hero-brand">
+                  <img className="hub-party-symbol" src={theme === "light" ? "/icons/day-logo.svg" : "/icons/night-logo.svg"} width="112" height="85" alt="სამი მოთამაშის გამარჯვების სიმბოლო" />
+                  <span className="hub-kicker">
+                    მეგობრები · ერთი ოთახი · ბევრი თამაში
+                  </span>
                 </div>
+                <h1>
+                  <span>დღეს ვინ ვის</span>
+                  <em>მოუგებს?</em>
+                </h1>
+                <p>ერთი ოთახი შექმენი და საღამო თქვენია.</p>
+                <div className="hub-facts" aria-label="მოთამაშეები და რეჟიმები">
+                  <span>2–30 მოთამაშისთვის</span>
+                  <span>ინდივიდუალურად ან გუნდურად</span>
+                </div>
+
               </section>
               <section className="panel hub-entry">
                 <div className="entry-tabs">
