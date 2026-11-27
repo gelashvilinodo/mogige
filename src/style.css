@@ -2225,3 +2225,10 @@ dialog::backdrop {
     font-size: 46px;
   }
 }
+
+.victory-confetti { position: fixed; inset: 0; pointer-events: none; z-index: 1000; overflow: hidden; }
+.victory-confetti i { position: absolute; top: -24px; width: 10px; height: 17px; border-radius: 3px; animation: victory-fall 3s ease-in both; }
+.victory-result .trophy-mark { animation: victory-bounce 800ms ease-out; }
+@keyframes victory-fall { from { transform: translateY(-20px) rotate(0deg); opacity: 1; } to { transform: translateY(105dvh) rotate(720deg); opacity: 0; } }
+@keyframes victory-bounce { 0% { transform: scale(.6) rotate(-15deg); } 45% { transform: scale(1.25) rotate(12deg); } 75% { transform: scale(.95) rotate(-5deg); } 100% { transform: scale(1) rotate(0); } }
+@media (prefers-reduced-motion: reduce) { .victory-confetti { display: none; } .victory-result .trophy-mark { animation: none; } }

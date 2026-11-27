@@ -36,6 +36,7 @@ import { QrScanner } from "./QrScanner";
 import { useInstall } from "./use-install";
 import { words } from "./words";
 import "./style.css";
+import { Victory, prepareVictorySound } from "./victory";
 const starters = [
   ...new Set(
     words
@@ -330,6 +331,7 @@ function App() {
   }
   function submitGuess(value = guess) {
     if (!value.trim() || pending) return;
+    prepareVictorySound();
     act("guess", { word: value, id: crypto.randomUUID() });
     setGuess("");
     input.current?.focus();
@@ -339,6 +341,7 @@ function App() {
       g && g.players.length >= 3 && g.players.every((p) => p.ready && p.online);
   return (
     <>
+      <Victory game={g} player={session?.id} />
       <header>
         <div className="header-inner">
           <button
@@ -821,7 +824,7 @@ function App() {
                 <div className="word-game-grid">
                   <section className="guess-main">
                     {g.phase === "review" ? (
-                      <section className="panel round-result">
+                      <section className={`panel round-result ${r?.winner ? "victory-result" : ""}`}>
                         <span className="trophy-mark">
                           <Trophy size={33} />
                         </span>
@@ -1012,12 +1015,14 @@ function App() {
                                 autoComplete="off"
                                 autoCapitalize="none"
                                 placeholder="ჩაწერე ერთი ქართული სიტყვა"
-                                disabled={!connected || pending}
+                                disabled={!connected}
+                                enterKeyHint="send"
                                 onChange={(e) => setGuess(e.target.value)}
                               />
                             </label>
                             <button
                               className="primary full"
+                              onPointerDown={(e) => e.preventDefault()}
                               disabled={!connected || pending || !guess.trim()}
                             >
                               {pending ? (
