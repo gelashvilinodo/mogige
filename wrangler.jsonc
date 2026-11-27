@@ -1,0 +1,26 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "axlosxar",
+  "main": "worker/index.ts",
+  "compatibility_date": "2026-11-27",
+  "assets": {
+    "directory": "./dist",
+    "binding": "ASSETS",
+    "not_found_handling": "single-page-application",
+    "run_worker_first": ["/api/*"],
+  },
+  "durable_objects": {
+    "bindings": [
+      { "name": "ROOMS", "class_name": "GameRoom" },
+      { "name": "JUDGES", "class_name": "WordJudge" },
+    ],
+  },
+  "migrations": [
+    { "tag": "v1", "new_sqlite_classes": ["GameRoom", "WordJudge"] },
+  ],
+  "vars": {
+    "ANTHROPIC_MODEL": "claude-haiku-5-5",
+    "AI_TOTAL_BUDGET_USD": "4",
+    "AI_DAILY_REQUEST_LIMIT": "1000",
+  },
+}
