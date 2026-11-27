@@ -1,6 +1,6 @@
 // Only the offline explanation is cached. Room APIs, WebSockets and application
 // assets always use the network, so a deployment never pins an old game client.
-const CACHE = "axlosxar-offline-v1";
+const CACHE = "mogige-offline-v2";
 self.addEventListener("install", (event) => {
   event.waitUntil(caches.open(CACHE).then((cache) => cache.add("/offline")));
   // Activate on the next normal app launch; do not replace an active game.
@@ -13,7 +13,7 @@ self.addEventListener("activate", (event) => {
         Promise.all(
           keys
             .filter(
-              (key) => key.startsWith("axlosxar-offline-") && key !== CACHE,
+              (key) => (key.startsWith("mogige-offline-") || key.startsWith("axlosxar-offline-")) && key !== CACHE,
             )
             .map((key) => caches.delete(key)),
         ),

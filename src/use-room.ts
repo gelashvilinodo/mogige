@@ -3,7 +3,7 @@ import { type Game } from "./game";
 export type Session = { code: string; id: string; token: string };
 export function readSession(): Session | null {
   try {
-    const s = JSON.parse(sessionStorage.getItem("axlosxar.session") || "null");
+    const s = JSON.parse(sessionStorage.getItem("mogige.session") || "null");
     const invited = new URLSearchParams(location.search).get("room");
     return s &&
       /^\d{4}$/.test(s.code) &&
@@ -42,7 +42,7 @@ export function useRoom(session: Session | null) {
     const connect = () => {
       if (!alive) return;
       const ws = new WebSocket(
-        `${location.protocol === "https:" ? "wss" : "ws"}://${location.host}/api/rooms/${session.code}/socket?token=${encodeURIComponent(session.token)}`,
+        `${location.protocol === "https:" ? "wss" : "ws"}://${location.host}/api/play/axlos/rooms/${session.code}/socket?run=${encodeURIComponent(new URLSearchParams(location.search).get("run") || "")}&token=${encodeURIComponent(session.token)}`,
       );
       socket.current = ws;
       ws.onopen = () => {

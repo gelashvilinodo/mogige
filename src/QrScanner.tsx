@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { Camera, ScanLine } from "lucide-react";
+import { ScanLine } from "lucide-react";
 import type { IScannerControls } from "@zxing/browser";
 import { roomCodeFromQr } from "./room-code";
 export function QrScanner({ onScan }: { onScan: (code: string) => void }) {
@@ -24,8 +24,11 @@ export function QrScanner({ onScan }: { onScan: (code: string) => void }) {
       if (document.visibilityState === "hidden") {
         stop();
         setStatus("idle");
+      } else {
+        void start();
       }
     };
+    void start();
     document.addEventListener("visibilitychange", hide);
     return () => {
       document.removeEventListener("visibilitychange", hide);
@@ -137,26 +140,7 @@ export function QrScanner({ onScan }: { onScan: (code: string) => void }) {
         ვიდეო მუშავდება მხოლოდ შენს მოწყობილობაზე. ვიდეო არ იგზავნება და არ
         ინახება.
       </p>
-      {status === "scanning" ? (
-        <button
-          className="secondary full"
-          onClick={() => {
-            stop();
-            setStatus("idle");
-          }}
-        >
-          კამერის გამორთვა
-        </button>
-      ) : (
-        <button
-          className="primary full"
-          disabled={status === "starting"}
-          onClick={() => void start()}
-        >
-          <Camera size={20} />
-          {status === "starting" ? "მოიცადე…" : "კამერის ჩართვა"}
-        </button>
-      )}
+      {error && <button className="secondary full" onClick={() => void start()}>ხელახლა ცდა</button>}
     </div>
   );
 }

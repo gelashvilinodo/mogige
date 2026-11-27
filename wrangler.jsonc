@@ -12,11 +12,15 @@
   "durable_objects": {
     "bindings": [
       { "name": "ROOMS", "class_name": "GameRoom" },
+      { "name": "HUBS", "class_name": "HubRoom" },
+      { "name": "DRAWROOMS", "class_name": "DrawingRoom" },
+      { "name": "CITYROOMS", "class_name": "CityRoom" },
       { "name": "JUDGES", "class_name": "WordJudge" },
     ],
   },
   "migrations": [
     { "tag": "v1", "new_sqlite_classes": ["GameRoom", "WordJudge"] },
+    { "tag": "v2-mogige", "new_sqlite_classes": ["HubRoom", "DrawingRoom", "CityRoom"] },
   ],
   "vars": {
     "ANTHROPIC_MODEL": "claude-haiku-5-5",

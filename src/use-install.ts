@@ -7,6 +7,7 @@ export function useInstall() {
   const [prompt, setPrompt] = useState<InstallEvent | null>(null);
   const [installed, setInstalled] = useState(false);
   useEffect(() => {
+    if (window.parent !== window) return;
     const media = matchMedia("(display-mode: standalone)");
     const update = () =>
       setInstalled(

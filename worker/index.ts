@@ -1,10 +1,15 @@
+import { HubRoom, type HubEnv } from "./hub";
+import { DrawingRoom } from "./games/draw/index";
+import { CityRoom } from "./games/city/index";
+export { HubRoom, DrawingRoom, CityRoom };
+import { managedRequest } from "./managed";
 import { DurableObject } from "cloudflare:workers";
 import type { Game } from "../src/game";
 import { words } from "../src/words";
 import { command, createGame, name, ensure, view } from "./engine";
 import { WordJudge, type JudgeEnv, type Evaluation } from "./judge";
 export { WordJudge };
-interface Env extends JudgeEnv {
+interface Env extends JudgeEnv, HubEnv {
   ROOMS: DurableObjectNamespace<GameRoom>;
   JUDGES: DurableObjectNamespace<WordJudge>;
   ASSETS: Fetcher;
@@ -34,6 +39,24 @@ export default {
     if (u.pathname === "/api/status" && req.method === "GET")
       return json({ aiConfigured: !!env.ANTHROPIC_API_KEY?.trim() });
     try {
+      if (u.pathname === "/api/hub/create" && req.method === "POST") {
+        const body = await req.text();
+        if (body.length > 1024) return json({ error: "მოთხოვნა ძალიან დიდია" }, 413);
+        for (let i = 0; i < 30; i++) {
+          const code = String(1000 + crypto.getRandomValues(new Uint32Array(1))[0] % 9000);
+          const res = await env.HUBS.get(env.HUBS.idFromName(code)).fetch(new Request(`${u.origin}/init?code=${code}`, { method: "POST", body }));
+          if (res.status !== 409) return res;
+        }
+        return json({ error: "თავისუფალი ოთახი ვერ მოიძებნა" }, 503);
+      }
+      const hub = u.pathname.match(/^\/api\/hub\/rooms\/(\d{4})(\/join|\/socket)$/);
+      const play = u.pathname.match(/^\/api\/play\/(axlos|draw|city)\/rooms\/(\d{4})\/socket$/);
+      if (hub || play) {
+        if (req.method !== "GET" && req.method !== "POST") return json({ error: "მეთოდი დაუშვებელია" }, 405);
+        const code = hub ? hub[1] : play![2];
+        u.pathname = hub ? hub[2] : `/play/${play![1]}`;
+        return env.HUBS.get(env.HUBS.idFromName(code)).fetch(new Request(u, req));
+      }
       if (u.pathname === "/api/create" && req.method === "POST") {
         const body = await req.text();
         if (body.length > 1024)
@@ -167,6 +190,7 @@ export class GameRoom extends DurableObject<Env> {
       return;
     }
     const online = this.online();
+    if (g.managed) return;
     let changed = false;
     if (!online.has(g.host)) {
       if (g.hostMissingAt === undefined) {
@@ -193,6 +217,8 @@ export class GameRoom extends DurableObject<Env> {
       try {
         await this.check();
         const u = new URL(req.url);
+        const managed = await managedRequest(req, this, this.ctx);
+        if (managed) return managed;
         if (u.pathname === "/init" && req.method === "POST") {
           if (this.game) return json({}, 409);
           const b = (await req.json()) as { name: unknown };
@@ -372,6 +398,7 @@ export class GameRoom extends DurableObject<Env> {
         await this.check();
         if (!this.game) return;
         const b = JSON.parse(data);
+        if (this.game?.managed && b.type === "remove") throw Error("მოთამაშეების მართვა საერთო ოთახიდან შეგიძლია");
         ensure(b && typeof b.type === "string", "არასწორი მოქმედება");
         if (b.type === "sync") {
           this.sendState(ws);

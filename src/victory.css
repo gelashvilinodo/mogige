@@ -1,0 +1,30 @@
+.victory-confetti {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 1000;
+  overflow: hidden;
+}
+.victory-confetti i {
+  position: absolute;
+  top: -24px;
+  width: 10px;
+  height: 17px;
+  border-radius: 3px;
+  animation: victory-fall 3s ease-in both;
+}
+@keyframes victory-fall {
+  from {
+    transform: translateY(-20px) rotate(0deg);
+    opacity: 1;
+  }
+  to {
+    transform: translateY(105dvh) rotate(720deg);
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .victory-confetti {
+    display: none;
+  }
+}

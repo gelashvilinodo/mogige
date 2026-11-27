@@ -28,6 +28,7 @@ export type Round = {
   startedAt?: number;
 };
 export type Game = {
+  managed?: boolean;
   code: string;
   host: string;
   players: Player[];

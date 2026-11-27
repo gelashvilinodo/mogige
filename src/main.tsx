@@ -36,6 +36,7 @@ import { QrScanner } from "./QrScanner";
 import { useInstall } from "./use-install";
 import { words } from "./words";
 import "./style.css";
+import { useEmbedded, leaveSharedRoom } from "./embedded";
 import { Victory, prepareVictorySound } from "./victory";
 const starters = [
   ...new Set(
@@ -194,7 +195,7 @@ function History({ game }: { game: Game }) {
   );
 }
 function App() {
-  const [theme, setTheme] = useState(() => saved("axlosxar.theme", "dark")),
+  const [theme, setTheme] = useState(() => saved("mogige.theme", "dark")),
     [view, setView] = useState<"create" | "join">(() =>
       new URLSearchParams(location.search).has("room") ? "join" : "create",
     ),
@@ -302,7 +303,7 @@ function App() {
   useEffect(() => {
     document.documentElement.dataset.theme = theme;
     try {
-      localStorage.setItem("axlosxar.theme", theme);
+      localStorage.setItem("mogige.theme", theme);
     } catch {}
     document
       .querySelector('meta[name="theme-color"]')
@@ -332,8 +333,9 @@ function App() {
     };
   }, [share, session?.code]);
   function leave() {
+    if (window.parent !== window) { leaveSharedRoom(); return; }
     setSession(null);
-    sessionStorage.removeItem("axlosxar.session");
+    sessionStorage.removeItem("mogige.session");
     history.replaceState(null, "", "/");
     setCode("");
     setView("create");
@@ -363,7 +365,7 @@ function App() {
       const data = (await res.json()) as Session & { error?: string };
       if (!res.ok) throw Error(data.error || "ოთახში შესვლა ვერ მოხერხდა");
       const next = { ...data, code: data.code || code };
-      sessionStorage.setItem("axlosxar.session", JSON.stringify(next));
+      sessionStorage.setItem("mogige.session", JSON.stringify(next));
       try {
         localStorage.setItem("axlosxar.name", name.trim());
       } catch {}
@@ -382,6 +384,7 @@ function App() {
     setGuess("");
     input.current?.focus();
   }
+  useEmbedded(setTheme, () => setRules(true), g?.phase);
   const invite = session ? `${location.origin}/?room=${session.code}` : "",
     allReady =
       g && g.players.length >= 3 && g.players.every((p) => p.ready && p.online);
