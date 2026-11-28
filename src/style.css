@@ -2231,7 +2231,7 @@ dialog::backdrop {
 .victory-result .trophy-mark { animation: victory-bounce 800ms ease-out; }
 @keyframes victory-fall { from { transform: translateY(-20px) rotate(0deg); opacity: 1; } to { transform: translateY(105dvh) rotate(720deg); opacity: 0; } }
 @keyframes victory-bounce { 0% { transform: scale(.6) rotate(-15deg); } 45% { transform: scale(1.25) rotate(12deg); } 75% { transform: scale(.95) rotate(-5deg); } 100% { transform: scale(1) rotate(0); } }
-@media (prefers-reduced-motion: reduce) { .victory-confetti { display: none; } .victory-result .trophy-mark { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .victory-confetti i { display: none; } .victory-result .trophy-mark { animation: none; } }
 
 /* One guessing panel: best result, chronological history, then the composer. */
 .guess-panel .guesses-panel { border-top: 1px solid var(--line); padding-top: 12px; }
@@ -2334,4 +2334,26 @@ dialog::backdrop {
 @keyframes flame-flicker { 0%,100% { transform: scale(1) rotate(0); } 30% { transform: scale(1.08) rotate(-4deg); } 60% { transform: scale(.96) rotate(3deg); } }
 @media (prefers-reduced-motion: reduce) {
   .guess-row.latest, .guess-row .guess-bar, .guess-panel.heat-5 .heat-icon, .guess-row.latest.heat-5 .guess-percent { animation: none; }
+}
+
+/* Typing feedback: the field lights up green as soon as there's something in it. */
+input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),
+select {
+  transition: border-color 0.2s, box-shadow 0.2s, background 0.2s;
+}
+input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):focus,
+select:focus {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 4px #c2ef7426;
+}
+input[placeholder]:not(:placeholder-shown) {
+  border-color: var(--accent);
+}
+:root[data-theme="light"] input[placeholder]:not(:placeholder-shown),
+:root[data-theme="light"] input:focus {
+  border-color: #8fc94a;
+}
+input:focus-visible,
+select:focus-visible {
+  outline: none;
 }

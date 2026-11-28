@@ -38,6 +38,39 @@ function fanfare() {
     };
   });
 }
+// A short, friendly "wah-wah" for everyone who didn't win this time.
+function consolation() {
+  if (
+    localStorage.getItem("mogige.sound") === "off" ||
+    !audio ||
+    audio.state !== "running"
+  )
+    return;
+  const now = audio.currentTime;
+  [392, 370, 349.23, 311.13].forEach((frequency, i) => {
+    const tone = audio!.createOscillator(),
+      volume = audio!.createGain();
+    const start = now + i * 0.22,
+      end = start + (i === 3 ? 0.6 : 0.24);
+    tone.type = "sine";
+    tone.frequency.setValueAtTime(frequency, start);
+    if (i === 3) tone.frequency.linearRampToValueAtTime(frequency * 0.94, end);
+    volume.gain.setValueAtTime(0, start);
+    volume.gain.linearRampToValueAtTime(0.06, start + 0.02);
+    volume.gain.exponentialRampToValueAtTime(0.001, end);
+    tone.connect(volume).connect(audio!.destination);
+    tone.start(start);
+    tone.stop(end);
+    tone.onended = () => {
+      tone.disconnect();
+      volume.disconnect();
+    };
+  });
+}
+const winLines = ["შენ მოიგე!", "ჩემპიონი!", "აი ეს არის!", "ბრავო, ბრავო!"],
+  loseLines = ["ახლოს იყავი!", "შემდეგ ჯერზე!", "რევანში?", "არაუშავს, კიდევ ერთი!"];
+const pick = (list: string[], seed: string) =>
+  list[[...seed].reduce((n, c) => n + c.charCodeAt(0), 0) % list.length];
 export function Victory({
   game,
   player,
@@ -76,6 +109,7 @@ export function PartyCelebration({
 }) {
   const previous = useRef<string | undefined>(undefined);
   const [celebrating, setCelebrating] = useState(false);
+  const [line, setLine] = useState("");
   const winnerKey = winners.join(",");
   useEffect(() => {
     const unlock = () => prepareVictorySound();
@@ -97,13 +131,26 @@ export function PartyCelebration({
       return;
     }
     setCelebrating(true);
-    if (player && winners.includes(player)) fanfare();
+    const won = !!player && winners.includes(player);
+    setLine(player ? pick(won ? winLines : loseLines, state) : "");
+    if (won) fanfare();
+    else if (player) consolation();
     const timer = window.setTimeout(() => setCelebrating(false), 4500);
     return () => window.clearTimeout(timer);
   }, [event, winnerKey, player]);
   if (!celebrating) return null;
+  const won = !!player && winners.includes(player);
   return (
-    <div className="victory-confetti" aria-hidden="true">
+    <div
+      className={`victory-confetti ${won ? "won" : player ? "lost" : ""}`}
+      aria-hidden="true"
+    >
+      {line && (
+        <div className="victory-toast">
+          <span>{won ? "🏆" : "🫠"}</span>
+          {line}
+        </div>
+      )}
       {Array.from({ length: 48 }, (_, i) => (
         <i
           key={i}

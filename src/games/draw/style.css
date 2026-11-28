@@ -1944,3 +1944,25 @@ dialog::backdrop {
     animation: none !important;
   }
 }
+
+/* Typing feedback: the field lights up green as soon as there's something in it. */
+input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),
+select {
+  transition: border-color 0.2s, box-shadow 0.2s, background 0.2s;
+}
+input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):focus,
+select:focus {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 4px #c2ef7426;
+}
+input[placeholder]:not(:placeholder-shown) {
+  border-color: var(--accent);
+}
+:root[data-theme="light"] input[placeholder]:not(:placeholder-shown),
+:root[data-theme="light"] input:focus {
+  border-color: #8fc94a;
+}
+input:focus-visible,
+select:focus-visible {
+  outline: none;
+}
