@@ -10,6 +10,9 @@ import {
   canSeeWord,
   type PublicGame,
   type Point,
+  normalizeGuess,
+  editDistance,
+  canGuess,
 } from "../../../src/games/draw/game";
 import { words, categoryNames } from "../../../src/words";
 export function ensure(ok: unknown, message: string): asserts ok {
@@ -170,10 +173,16 @@ export function publicView(
 ): PublicGame {
   const { used: _, ...view } = structuredClone(g);
   view.players = view.players.map((p) => ({ ...p, online: online.has(p.id) }));
+  const seesWord = canSeeWord(g, id);
   for (const r of view.rounds) {
     delete r.wordId;
-    if (!r.endedAt && !canSeeWord(g, id)) delete r.word;
+    if (!r.endedAt && !seesWord) delete r.word;
+    // Near misses would leak the word to other guessers mid-round.
+    if (!r.endedAt && !seesWord && r.guesses)
+      r.guesses = r.guesses.filter((x) => !x.close || x.player === id);
   }
+  // Older rounds' guess feeds are never shown; keep sync payloads small.
+  for (const r of view.rounds.slice(0, -1)) delete r.guesses;
   return view;
 }
 export function command(
@@ -317,6 +326,38 @@ export function command(
         "აირჩიე გამომცნობი მოთამაშე",
       );
       endRound(g, "guessed", b.player, now);
+      break;
+    }
+    case "guess": {
+      ensure(
+        r && b.round === r.id && canGuess(g, id),
+        g.phase === "playing"
+          ? "ამ რაუნდში შენ ვერ გამოიცნობ"
+          : "რაუნდი ჯერ არ დაწყებულა",
+      );
+      ensure(
+        typeof b.text === "string" && b.text.trim().length > 0,
+        "ჩაწერე პასუხი",
+      );
+      const text = b.text.trim().slice(0, 40);
+      const guesses = (r.guesses ||= []);
+      ensure(guesses.length < 400, "ამ რაუნდში ძალიან ბევრი ვარაუდია");
+      const last = guesses.filter((x) => x.player === id).at(-1);
+      ensure(!last || now - last.at >= 600, "ცოტა მოიცადე");
+      const guess = normalizeGuess(text),
+        answer = normalizeGuess(r.word || "");
+      const correct = !!answer && guess === answer;
+      const close =
+        !correct && answer.length >= 4 && editDistance(guess, answer) <= 1;
+      guesses.push({
+        id: crypto.randomUUID(),
+        player: id,
+        text,
+        at: now,
+        ...(correct ? { correct } : {}),
+        ...(close ? { close } : {}),
+      });
+      if (correct) endRound(g, "guessed", id, now);
       break;
     }
     case "skip": {

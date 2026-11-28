@@ -224,3 +224,31 @@ test("team new word deducts only team score and never restarts the deadline", ()
   act(g, "p0", "rematch");
   assert.equal(teamScore(g, r.team!), 0);
 });
+test("typed guesses: wrong, near miss stays private, exact match wins", () => {
+  const g = fixture();
+  act(g, "p0", "start");
+  const r = g.rounds[0];
+  r.word = "ზღვის ცხენი";
+  assert.throws(() => act(g, "p1", "guess", { text: "ცხენი" }), /არ დაწყებულა/);
+  act(g, "p0", "begin");
+  assert.throws(() => act(g, "p0", "guess", { text: "ცხენი" }), /ვერ გამოიცნობ/);
+  act(g, "p1", "guess", { text: "ცხენი" }, 2000);
+  assert.throws(() => act(g, "p1", "guess", { text: "კატა" }, 2100), /მოიცადე/);
+  act(g, "p2", "guess", { text: "ზღვის ცხენა" }, 2200);
+  assert.equal(r.guesses?.[1].close, true);
+  const seen = publicView(g, "p3", new Set());
+  assert.deepEqual(seen.rounds[0].guesses?.map((x) => x.text), ["ცხენი"]);
+  assert.equal(publicView(g, "p2", new Set()).rounds[0].guesses?.length, 2);
+  act(g, "p3", "guess", { text: "  ზღვის-ცხენი " }, 2300);
+  assert.equal(g.phase, "review");
+  assert.equal(r.winner, "p3");
+  assert.equal(score(g, "p3"), 1);
+});
+test("typed guesses in teams: only the drawer's teammates may guess", () => {
+  const g = fixture("teams");
+  act(g, "p0", "start");
+  act(g, "p0", "begin");
+  assert.throws(() => act(g, "p1", "guess", { text: "x" }), /ვერ გამოიცნობ/);
+  act(g, "p2", "guess", { text: g.rounds[0].word! });
+  assert.equal(g.rounds[0].winner, "p2");
+});

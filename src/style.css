@@ -2266,23 +2266,40 @@ dialog::backdrop {
   .guess-panel .guess-form input { min-height: 46px; height: 46px; padding: 10px 12px; margin: 0; font-size: 16px; }
   .guess-input-label { display: none; }
   .guess-panel .guess-form label { margin-bottom: 0; }
+  /* Keyboard open: a slim dock right above the keyboard — best score in one
+     line, the last two guesses and the input. The game stays visible above. */
   html[data-guess-focused] .guess-panel {
     position: fixed;
     z-index: 45;
-    left: 12px;
-    width: calc(100% - 24px);
+    left: 8px;
+    width: calc(100% - 16px);
     top: var(--game-viewport-bottom);
     transform: translateY(-100%);
-    max-height: calc(var(--game-viewport-height) - 76px);
+    max-height: min(46vh, calc(var(--game-viewport-height) - 60px));
     display: flex;
     flex-direction: column;
     border-radius: 18px 18px 0 0;
-    box-shadow: 0 -8px 35px #0002;
-    padding: 10px 12px 8px;
+    box-shadow: 0 -8px 35px #0003;
+    padding: 8px 10px 8px;
+    gap: 0;
+    animation: dock-up 160ms ease-out;
   }
-  html[data-guess-focused] .guess-panel > .section-heading { flex-shrink: 0; }
-  html[data-guess-focused] .guess-panel .guesses-panel { display: flex; flex-direction: column; flex: 0 1 auto; overflow: hidden; }
-  html[data-guess-focused] .guess-panel .guess-list { min-height: 0; flex: 0 1 132px; }
+  html[data-guess-focused] .guess-panel > .section-heading { flex-shrink: 0; margin: 0; align-items: center; }
+  html[data-guess-focused] .guess-panel > .section-heading > div { display: flex; align-items: baseline; gap: 8px; }
+  html[data-guess-focused] .guess-panel .best-number { font-size: 22px; margin: 0; }
+  html[data-guess-focused] .guess-panel .best-number small { font-size: 13px; }
+  html[data-guess-focused] .guess-panel .heat-icon { width: 30px; height: 30px; border-radius: 10px; }
+  html[data-guess-focused] .guess-panel .heat-icon svg { width: 17px; height: 17px; }
+  html[data-guess-focused] .guess-panel .heat-track { height: 5px; margin-top: 4px; }
+  html[data-guess-focused] .guess-panel .heat-label { display: none; }
+  html[data-guess-focused] .guess-panel .guesses-panel { display: flex; flex-direction: column; flex: 0 1 auto; overflow: hidden; border: 0; padding-top: 4px; }
+  html[data-guess-focused] .guess-panel .guesses-panel > .section-heading,
+  html[data-guess-focused] .guess-panel .guesses-empty { display: none; }
+  html[data-guess-focused] .guess-panel .guess-list { min-height: 0; height: auto; max-height: 84px; flex: 0 1 84px; }
+  html[data-guess-focused] .guess-panel .guess-row { min-height: 40px; padding: 2px 0; }
+  html[data-guess-focused] .guess-panel .guess-form { margin-top: 6px; }
   html[data-guess-focused] .guess-form button,
   html[data-guess-focused] .guess-panel > .hint { display: none; }
 }
+
+@keyframes dock-up { from { transform: translateY(-100%) translateY(16px); opacity: .6; } }

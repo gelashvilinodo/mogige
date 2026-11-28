@@ -27,6 +27,9 @@ import {
   RotateCcw,
   ChevronDown,
   CheckCircle2,
+  Send,
+  MessageCircle,
+  PartyPopper,
 } from "lucide-react";
 import QRCode from "qrcode";
 import "@fontsource-variable/noto-sans-georgian";
@@ -42,6 +45,7 @@ import {
   eligibleWinners,
   minimum,
   nextDrawer,
+  canGuess,
   type Settings,
   type PublicGame,
   type Team,
@@ -121,18 +125,23 @@ function Rules({ close }: { close: () => void }) {
     <Modal title="როგორ ვითამაშოთ" onClose={close}>
       <div className="rules">
         <p>
-          შეკრიბეთ მეგობრები, გახსენით ერთი ოთახი სხვადასხვა ტელეფონიდან და
-          გამოიცანით ნახატი <strong>სიტყვიერად</strong>. პასუხის ჩაწერა საჭირო
-          არ არის.
+          ერთი ხატავს, დანარჩენები გამოიცნობენ. გამოცნობის ორი გზაა:
+        </p>
+        <p>
+          <strong>ერთად ხართ?</strong> უბრალოდ დაიძახეთ ხმამაღლა — მხატვარი
+          მონიშნავს, ვინ გამოიცნო.
+          <br />
+          <strong>შორს ხართ?</strong> ჩაწერეთ პასუხი ნახატის ქვეშ. სწორი პასუხი
+          თავისით იგებს, ერთასოიან შეცდომაზე კი „თითქმის!“ გამოჩნდება.
         </p>
         <h3>ყველა თავისთვის · მინიმუმ 3</h3>
         <p>
-          სიტყვას მხოლოდ მხატვარი ხედავს. ვინც გამოიცნობს, მის სახელს მხატვარი
-          მონიშნავს — გამომცნობი მიიღებს 1 ქულას. დრო შეზღუდული არ არის.
+          სიტყვას მხოლოდ მხატვარი ხედავს. ვინც პირველი გამოიცნობს, იღებს 1
+          ქულას. დრო შეზღუდული არ არის.
         </p>
         <p>
           დაწყებისას აირჩიეთ: შემდეგ ხატავს გამარჯვებული, ან ყველა ხატავს
-          რიგრიგობით. ორივე შემთხვევაში გამარჯვებული აუცილებლად მონიშნეთ ქულის
+          რიგრიგობით. ხმამაღლა გამოცნობისას გამარჯვებული აუცილებლად მონიშნეთ ქულის
           მისანიჭებლად.
         </p>
         <h3>გუნდური თამაში · მინიმუმ 4</h3>
@@ -143,8 +152,8 @@ function Rules({ close }: { close: () => void }) {
         </p>
         <p>
           სიტყვას ხედავს მხატვარი და ყველა მოწინააღმდეგე. მხატვრის თანაგუნდელები
-          სიტყვას ვერ ხედავენ და ცდილობენ გამოცნობას. მხატვარი მონიშნავს
-          გამომცნობ თანაგუნდელს — გუნდი მიიღებს 1 ქულას. მოწინააღმდეგეებმა
+          სიტყვას ვერ ხედავენ და ცდილობენ გამოცნობას. თანაგუნდელი ჩაწერს
+          სწორ პასუხს ან მხატვარი მონიშნავს მას — გუნდი მიიღებს 1 ქულას. მოწინააღმდეგეებმა
           შეამოწმეთ, რომ სიტყვა სწორად გამოიცნეს.
         </p>
         <p>
@@ -1301,6 +1310,12 @@ function App() {
                         send={send}
                       />
                     )}
+                    <GuessFeed
+                      game={g}
+                      me={session?.id}
+                      connected={connected}
+                      onGuess={(text) => act("guess", { text })}
+                    />
                   </section>
                   <aside className="play-aside">
                     <section className="panel action-panel">
@@ -1351,8 +1366,9 @@ function App() {
                         <>
                           <h2>ვინ გამოიცნო?</h2>
                           <p>
-                            მოუსმინე პასუხებს და მონიშნე გამომცნობი. მას 1 ქულა
-                            დაემატება.
+                            ჩაწერილი სწორი პასუხი თავისით ჩაითვლება. ვინც
+                            ხმამაღლა გამოიცნო — ის შენ მონიშნე, 1 ქულას
+                            მიიღებს.
                           </p>
                           <div className="winner-list">
                             {eligibleWinners(g).map((p) => (
@@ -1389,7 +1405,7 @@ function App() {
                           <p>
                             {g.settings.mode === "teams" && me?.team !== r?.team
                               ? "სიტყვა შენც იცი. არ უკარნახო — შეამოწმე, რომ აქტიურმა გუნდმა სწორად გამოიცნო."
-                              : "პასუხი ხმამაღლა თქვი. მხატვარი მონიშნავს მას, ვინც გამოიცნო."}
+                              : "ერთად ხართ? დაიძახე ხმამაღლა — მხატვარი მოგნიშნავს. შორს ხართ? ჩაწერე ნახატის ქვეშ — სწორი პასუხი თავისით მოიგებს."}
                           </p>
                           <div className="tip">
                             {g.settings.mode === "teams"
@@ -1636,6 +1652,97 @@ function App() {
         </Modal>
       )}
     </>
+  );
+}
+function GuessFeed({
+  game,
+  me,
+  connected,
+  onGuess,
+}: {
+  game: PublicGame;
+  me?: string;
+  connected: boolean;
+  onGuess: (text: string) => void;
+}) {
+  const r = game.rounds.at(-1);
+  const [text, setText] = useState("");
+  const list = useRef<HTMLDivElement>(null);
+  const guesses = r?.guesses || [];
+  const typing = !!me && canGuess(game, me);
+  useEffect(() => {
+    if (list.current) list.current.scrollTop = list.current.scrollHeight;
+  }, [guesses.length]);
+  useEffect(() => setText(""), [r?.id]);
+  if (!r || game.phase === "ready" || (!typing && !guesses.length)) return null;
+  const name = (id: string) => game.players.find((p) => p.id === id)?.name;
+  return (
+    <section className="panel guess-feed" aria-label="ჩაწერილი პასუხები">
+      <div className="guess-feed-head">
+        <MessageCircle size={16} />
+        <strong>ჩაწერილი პასუხები</strong>
+        <small>
+          {typing
+            ? "შორს ხარ? ჩაწერე. ერთად ხართ? უბრალოდ დაიძახე!"
+            : "სწორი ჩაწერილი პასუხი თავისით იგებს"}
+        </small>
+      </div>
+      {!!guesses.length && (
+        <div className="guess-feed-list" ref={list} aria-live="polite">
+          {guesses.map((x) => (
+            <div
+              key={x.id}
+              className={`guess-bubble ${x.correct ? "correct" : x.close ? "close" : ""} ${x.player === me ? "mine" : ""}`}
+            >
+              <span className="avatar">{name(x.player)?.[0]}</span>
+              <span>
+                <small>{name(x.player)}</small>
+                <strong>
+                  {x.correct ? (
+                    <>
+                      <PartyPopper size={14} /> {x.text} — გამოიცნო!
+                    </>
+                  ) : (
+                    x.text
+                  )}
+                </strong>
+                {x.close && <em>თითქმის! ერთი ასოთი ცდები</em>}
+              </span>
+            </div>
+          ))}
+        </div>
+      )}
+      {typing && (
+        <form
+          className="guess-feed-form"
+          onSubmit={(e) => {
+            e.preventDefault();
+            if (!text.trim()) return;
+            onGuess(text.trim());
+            setText("");
+          }}
+        >
+          <input
+            value={text}
+            maxLength={40}
+            autoComplete="off"
+            autoCapitalize="none"
+            enterKeyHint="send"
+            placeholder="რა არის ეს? ჩაწერე…"
+            disabled={!connected}
+            onChange={(e) => setText(e.target.value)}
+          />
+          <button
+            className="primary"
+            aria-label="პასუხის გაგზავნა"
+            onPointerDown={(e) => e.preventDefault()}
+            disabled={!connected || !text.trim()}
+          >
+            <Send size={18} />
+          </button>
+        </form>
+      )}
+    </section>
   );
 }
 function History({ game }: { game: PublicGame }) {
