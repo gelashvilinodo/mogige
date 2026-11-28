@@ -29,13 +29,20 @@ import {
   VolumeX,
   Download,
   Shuffle,
+  Info,
+  ArrowLeft,
+  Clock,
+  Sparkles,
+  UserPlus,
+  Gamepad2,
+  PartyPopper,
 } from "lucide-react";
 import QRCode from "qrcode";
 import "@fontsource-variable/noto-sans-georgian";
 import { QrScanner } from "./QrScanner";
 import { useInstall } from "./use-install";
 import { storedSession, useHub } from "./use-hub";
-import { games, type GameId, type Session } from "./hub-model";
+import { games, type GameId, type GameInfo, type Session } from "./hub-model";
 import "./style.css";
 import "./hub.css";
 function saved(key: string, fallback = "") {
@@ -101,7 +108,10 @@ function App() {
     [copied, setCopied] = useState(false),
     [rules, setRules] = useState(false),
     [installHelp, setInstallHelp] = useState(false);
-  const [confirm, setConfirm] = useState<"return" | "leave" | null>(null),
+  const [confirm, setConfirm] = useState<
+      "return" | "leave" | "guest-back" | null
+    >(null),
+    [info, setInfo] = useState<GameInfo | null>(null),
     [citySetup, setCitySetup] = useState(false);
   const [categories, setCategories] = useState([
       "ქალაქი",
@@ -370,8 +380,26 @@ function App() {
         <>
           <div className="hub-gamebar">
             <span>
-              <strong>{selected.name}</strong>
-              <small>ოთახი {room?.code}</small>
+              <button
+                className="secondary small-button hub-back"
+                aria-label={host ? "თამაშების სიაში დაბრუნება" : "უკან"}
+                disabled={host && (!connected || busy)}
+                onClick={() => setConfirm(host ? "return" : "guest-back")}
+              >
+                <ArrowLeft size={16} />
+                <span className="wide-label">ოთახი</span>
+              </button>
+              <span className="hub-gamebar-title">
+                <strong>{selected.name}</strong>
+                <small>ოთახი {room?.code}</small>
+              </span>
+              <button
+                className="icon-button hub-info-button"
+                aria-label={`${selected.name} — როგორ ვითამაშოთ`}
+                onClick={() => setInfo(selected)}
+              >
+                <Info size={16} />
+              </button>
             </span>
             <div>
               <button
@@ -392,7 +420,9 @@ function App() {
                   <span>სხვა თამაში</span>
                 </button>
               ) : (
-                <small className="hub-wait">ირჩევს მასპინძელი</small>
+                <small className="hub-wait">
+                  თამაშს მასპინძელი ცვლის
+                </small>
               )}
             </div>
           </div>
@@ -549,10 +579,27 @@ function App() {
               <section className="hub-room-heading">
                 <div>
                   <span className="hub-kicker">
-                    ეს ოთახი ყველა თამაშისთვისაა
+                    <PartyPopper size={14} /> ოთახი მზადაა
                   </span>
-                  <h1>შენი ხალხი აქაა.</h1>
-                  <p>აირჩიეთ თამაში — შემდეგიც იმავე ოთახში გააგრძელეთ.</p>
+                  <h1>
+                    {room.players.length < 2
+                      ? "ჯერ მარტო ხარ — მოიწვიე ხალხი!"
+                      : "ხალხი შეიკრიბა. ვიწყებთ?"}
+                  </h1>
+                  <ol className="hub-steps" aria-label="როგორ დავიწყოთ">
+                    <li className={room.players.length >= 2 ? "done" : "now"}>
+                      <span>{room.players.length >= 2 ? <Check size={13} /> : 1}</span>
+                      მოიწვიე მეგობრები
+                    </li>
+                    <li className={room.players.length >= 2 ? "now" : ""}>
+                      <span>2</span>
+                      {host ? "აირჩიე თამაში" : "მასპინძელი ირჩევს თამაშს"}
+                    </li>
+                    <li>
+                      <span>3</span>
+                      ითამაშეთ, მერე — შემდეგი!
+                    </li>
+                  </ol>
                 </div>
                 <button
                   className="hub-room-code"
@@ -562,7 +609,7 @@ function App() {
                   <span>ოთახის კოდი</span>
                   <strong>{room.code}</strong>
                   <small>
-                    <Share2 size={13} /> მოიწვიე მეგობრები
+                    <Share2 size={13} /> მოიწვიე
                   </small>
                 </button>
               </section>
@@ -575,42 +622,94 @@ function App() {
                 <section className="hub-games">
                   <div className="section-heading">
                     <h2>
-                      {host ? "რას ვთამაშობთ?" : "თამაშს მასპინძელი აირჩევს"}
+                      {host ? (
+                        <>
+                          <Gamepad2 size={19} /> რას ვთამაშობთ?
+                        </>
+                      ) : (
+                        <>
+                          <span className="hub-waiting-dots" aria-hidden>
+                            <i />
+                            <i />
+                            <i />
+                          </span>
+                          {room.players.find((p) => p.id === room.host)?.name ||
+                            "მასპინძელი"}{" "}
+                          ირჩევს თამაშს
+                        </>
+                      )}
                     </h2>
-                    <span className="count">3 თამაში</span>
+                    <span className="count">{games.length} თამაში</span>
                   </div>
+                  {!host && (
+                    <p className="hint hub-room-hint hub-guest-hint">
+                      სანამ ელოდები, დააჭირე <Info size={13} /> ღილაკს და
+                      გაიგე, როგორ თამაშობენ.
+                    </p>
+                  )}
                   {games.map((g, index) => {
                     const Icon = icons[g.id],
-                      enough = room.players.length >= g.minimum;
+                      enough = room.players.length >= g.minimum,
+                      missing = g.minimum - room.players.length;
                     return (
-                      <button
-                        className={`hub-game-card game-${g.id}`}
+                      <article
+                        className={`hub-game-card game-${g.id} ${host && enough ? "pickable" : ""}`}
                         key={g.id}
-                        disabled={!host || !connected || busy || !enough}
-                        onClick={() => choose(g.id)}
                         style={{ animationDelay: `${index * 80}ms` }}
                       >
-                        <span className="hub-game-icon">
-                          <Icon size={27} />
-                        </span>
-                        <span className="hub-game-description">
-                          <small>{g.tag}</small>
-                          <strong>{g.name}</strong>
-                          <span>{g.description}</span>
-                        </span>
-                        <span className="hub-game-min">
-                          {enough
-                            ? host
-                              ? "ავირჩიოთ"
-                              : "მზადაა"
-                            : `${g.minimum}+ მოთამაშე`}
-                        </span>
-                      </button>
+                        <button
+                          className="hub-game-main"
+                          disabled={!host || !connected || busy || !enough}
+                          onClick={() => choose(g.id)}
+                          aria-label={host ? `${g.name} — არჩევა` : g.name}
+                        >
+                          <span className="hub-game-icon">
+                            <Icon size={27} />
+                          </span>
+                          <span className="hub-game-description">
+                            <small>{g.tag}</small>
+                            <strong>{g.name}</strong>
+                            <span>{g.description}</span>
+                            <span className="hub-game-chips">
+                              <span>
+                                <Users size={12} /> {g.minimum}+
+                              </span>
+                              <span>
+                                <Clock size={12} /> {g.duration}
+                              </span>
+                            </span>
+                          </span>
+                          <span
+                            className={`hub-game-min ${enough ? "ready" : ""}`}
+                          >
+                            {!enough ? (
+                              <>
+                                <UserPlus size={14} />
+                                კიდევ {missing}
+                              </>
+                            ) : host ? (
+                              <>
+                                <Sparkles size={14} />
+                                ვითამაშოთ
+                              </>
+                            ) : (
+                              "მზადაა"
+                            )}
+                          </span>
+                        </button>
+                        <button
+                          className="icon-button hub-info-button"
+                          aria-label={`${g.name} — რა თამაშია?`}
+                          onClick={() => setInfo(g)}
+                        >
+                          <Info size={18} />
+                        </button>
+                      </article>
                     );
                   })}
                   <p className="hint hub-room-hint">
-                    თამაშის შეცვლისას ოთახი, კოდი და მოთამაშეები შენარჩუნდება.
-                    გუნდებს „დახატეს“ დაწყებამდე გაანაწილებთ.
+                    თამაშის შეცვლისას ოთახი, კოდი და მოთამაშეები ადგილზე
+                    რჩება — უბრალოდ შემდეგს ირჩევთ.
                   </p>
                 </section>
                 <aside>
@@ -734,32 +833,102 @@ function App() {
       {confirm && (
         <Modal
           title={
-            confirm === "leave" ? "გახვალ ოთახიდან?" : "სხვა თამაში ავირჩიოთ?"
+            confirm === "leave"
+              ? "მიდიხარ უკვე?"
+              : confirm === "guest-back"
+                ? "თამაშს მასპინძელი ცვლის"
+                : "სხვა თამაში ავირჩიოთ?"
           }
           close={() => setConfirm(null)}
         >
           <p>
             {confirm === "leave"
-              ? "თავიდან შესასვლელად ოთახის კოდის ან მოწვევის გამოყენება დაგჭირდება."
-              : phase === "finished"
-                ? "ყველა მოთამაშე საერთო ოთახში დაბრუნდება. ოთახის კოდი უცვლელი დარჩება."
-                : "მიმდინარე თამაში დასრულდება და ყველა მოთამაშე საერთო ოთახში დაბრუნდება. კოდი და სახელები შენარჩუნდება."}
+              ? "ოთახიდან გახვალ. დასაბრუნებლად ისევ კოდი ან მოწვევის ბმული დაგჭირდება."
+              : confirm === "guest-back"
+                ? "ამ თამაშს ყველა ერთად თამაშობთ, ამიტომ თამაშების სიაში დაბრუნება მასპინძლის ხელშია. შეგიძლია დარჩე, ან საერთოდ გახვიდე ოთახიდან."
+                : phase === "finished"
+                  ? "ყველა ერთად დაბრუნდებით ოთახში და შემდეგ თამაშს აირჩევთ. კოდი იგივე რჩება."
+                  : "მიმდინარე თამაში ყველასთვის დასრულდება და ოთახში დაბრუნდებით. კოდი და სახელები იგივე რჩება."}
           </p>
           <div className="hub-modal-actions">
             <button className="secondary" onClick={() => setConfirm(null)}>
-              გაგრძელება
+              {confirm === "return" ? "ვაგრძელებთ" : "დავრჩები"}
             </button>
             <button
-              className="primary"
+              className={confirm === "return" ? "primary" : "secondary hub-danger"}
               disabled={busy}
               onClick={() => {
-                if (confirm === "leave") leave();
-                else act({ type: "return", run: active?.run });
+                if (confirm === "return")
+                  act({ type: "return", run: active?.run });
+                else leave();
               }}
             >
-              {confirm === "leave" ? "გასვლა" : "თამაშის არჩევა"}
+              {confirm === "return" ? (
+                <>
+                  <Shuffle size={17} /> თამაშების სია
+                </>
+              ) : (
+                <>
+                  <LogOut size={17} /> ოთახიდან გასვლა
+                </>
+              )}
             </button>
           </div>
+        </Modal>
+      )}
+      {info && (
+        <Modal title={info.name} close={() => setInfo(null)}>
+          <div className={`hub-game-info game-${info.id}`}>
+            <div className="hub-game-info-head">
+              <span className="hub-game-icon">
+                {(() => {
+                  const Icon = icons[info.id];
+                  return <Icon size={27} />;
+                })()}
+              </span>
+              <p>{info.pitch}</p>
+            </div>
+            <div className="hub-game-chips">
+              <span>
+                <Users size={12} /> მინიმუმ {info.minimum} მოთამაშე
+              </span>
+              <span>
+                <Clock size={12} /> {info.duration}
+              </span>
+              <span>{info.tag}</span>
+            </div>
+            <ol className="hub-info-steps">
+              {info.steps.map((step, i) => (
+                <li key={i} style={{ animationDelay: `${i * 70}ms` }}>
+                  <span>{i + 1}</span>
+                  {step}
+                </li>
+              ))}
+            </ol>
+            {info.tip && (
+              <p className="hub-info-tip">
+                <Sparkles size={15} /> {info.tip}
+              </p>
+            )}
+          </div>
+          {host && !active && room && (
+            <button
+              className="primary full"
+              disabled={
+                !connected || busy || room.players.length < info.minimum
+              }
+              onClick={() => {
+                const id = info.id;
+                setInfo(null);
+                choose(id);
+              }}
+            >
+              <Sparkles size={18} />
+              {room.players.length < info.minimum
+                ? `საჭიროა კიდევ ${info.minimum - room.players.length} მოთამაშე`
+                : "ვითამაშოთ ეს!"}
+            </button>
+          )}
         </Modal>
       )}
       {citySetup && (
@@ -836,27 +1005,41 @@ function App() {
       {rules && (
         <Modal title="როგორ ვთამაშობთ?" close={() => setRules(false)}>
           <div className="hub-rules">
-            <h3>ერთი ოთახი მთელი საღამოსთვის</h3>
-            <p>
-              ჩაწერე სახელი და შექმენი ოთახი. მეგობრები მოიწვიე ბმულით, ოთხნიშნა
-              კოდით ან საიტშივე QR-ის სკანირებით.
-            </p>
-            <h3>აირჩიეთ თამაში</h3>
-            <p>
-              მასპინძელი ირჩევს თამაშს. თითოეული თამაშის წესები წიგნის ღილაკით
-              იხსნება. „დახატეში“ ინდივიდუალური და გუნდური რეჟიმებია.
-            </p>
-            <h3>კიდევ ერთი ხელი?</h3>
-            <p>
-              მასპინძლის ღილაკით „სხვა თამაში“ ყველა იმავე ოთახში ბრუნდება.
-              ახალი კოდი ან სახელების თავიდან ჩაწერა საჭირო არ არის. თითოეულ
-              თამაშს საკუთარი ქულები აქვს.
-            </p>
-            <h3>კამერა და ხმები</h3>
-            <p>
-              კამერა მხოლოდ სკანერის გახსნისას ირთვება და დახურვისას ითიშება.
-              ვიდეო მოწყობილობას არ ტოვებს. გამარჯვების ხმა მხოლოდ
-              გამარჯვებულებთან ისმის; ხმის ღილაკით შეგიძლია გამორთო.
+            <ol className="hub-info-steps">
+              <li>
+                <span>1</span>
+                <div>
+                  <strong>შექმენი ოთახი.</strong> ჩაწერე სახელი — ოთახს
+                  ოთხნიშნა კოდი მიენიჭება.
+                </div>
+              </li>
+              <li>
+                <span>2</span>
+                <div>
+                  <strong>მოიწვიე მეგობრები.</strong> გაუგზავნე ბმული, უთხარი
+                  კოდი ან დაასკანერებინე QR.
+                </div>
+              </li>
+              <li>
+                <span>3</span>
+                <div>
+                  <strong>აირჩიეთ თამაში.</strong> მასპინძელი ირჩევს, ყველა
+                  ერთად გადადის. ყოველ თამაშს აქვს <Info size={13} /> ღილაკი —
+                  იქ წერია, როგორ თამაშობენ.
+                </div>
+              </li>
+              <li>
+                <span>4</span>
+                <div>
+                  <strong>კიდევ ერთი ხელი?</strong> მასპინძელი აჭერს „სხვა
+                  თამაშს“ და ყველა იმავე ოთახში ბრუნდება — ახალი კოდი არ
+                  გჭირდებათ.
+                </div>
+              </li>
+            </ol>
+            <p className="hint">
+              კამერა მხოლოდ QR-ის სკანირებისას ირთვება. გამარჯვების ხმა
+              მხოლოდ გამარჯვებულთან ისმის — თუ გაბეზრდა, ხმის ღილაკით გამორთე.
             </p>
           </div>
         </Modal>
