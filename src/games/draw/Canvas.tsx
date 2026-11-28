@@ -227,7 +227,7 @@ export function DrawingCanvas({ board, enabled, send }: Props) {
             <small>
               {enabled
                 ? "მარტივად, თითით ან მაუსით"
-                : "მხატვარი ხატავს — გამოიცანი სიტყვიერად"}
+                : "მხატვარი ხატავს — დაიძახე ან ჩაწერე პასუხი"}
             </small>
           </div>
         )}

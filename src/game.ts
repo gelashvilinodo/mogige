@@ -77,6 +77,22 @@ export function heat(score: number) {
             ? "ჯერ შორს ხარ"
             : "ცივა";
 }
+/** 0 = freezing … 5 = burning, 6 = exact. Drives colours in the UI. */
+export function heatLevel(score: number) {
+  return score === 100
+    ? 6
+    : score >= 85
+      ? 5
+      : score >= 65
+        ? 4
+        : score >= 40
+          ? 3
+          : score >= 15
+            ? 2
+            : score > 0
+              ? 1
+              : 0;
+}
 export function makeRound(setter: string): Round {
   return { id: crypto.randomUUID(), setter, guesses: [] };
 }

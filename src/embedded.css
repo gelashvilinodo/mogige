@@ -18,7 +18,4 @@
   .embedded-game main {
     padding-top: 12px !important;
   }
-  .embedded-game[data-guess-focused] .guess-panel {
-    max-height: calc(var(--game-viewport-height) - 6px);
-  }
 }

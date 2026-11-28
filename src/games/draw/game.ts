@@ -25,6 +25,15 @@ export type Player = {
   offlineAt?: number;
 };
 export type Team = { id: string; name: string };
+/** A typed guess. `correct` ends the round; `close` is a near miss (typo). */
+export type DrawGuess = {
+  id: string;
+  player: string;
+  text: string;
+  at: number;
+  correct?: boolean;
+  close?: boolean;
+};
 export type Round = {
   id: string;
   drawer: string;
@@ -37,6 +46,7 @@ export type Round = {
   endedAt?: number;
   winner?: string;
   reason?: "guessed" | "timer" | "skip" | "finish";
+  guesses?: DrawGuess[];
 };
 export type Game = {
   managed?: boolean;
@@ -142,4 +152,35 @@ export function eligibleWinners(g: PublicGame) {
 }
 export function newBoard(round = ""): Board {
   return { round, revision: 0, strokes: [], points: 0 };
+}
+
+/** Lowercase, unify hyphens/spaces so "ჰოთ დოგი" matches "ჰოთ-დოგი". */
+export function normalizeGuess(value: string) {
+  return value
+    .normalize("NFC")
+    .toLocaleLowerCase("ka-GE")
+    .replace(/[-‐–—_.,!?"'„“”]+/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+/** Levenshtein distance, capped — enough to spot a one-letter typo. */
+export function editDistance(a: string, b: string) {
+  if (Math.abs(a.length - b.length) > 2) return 3;
+  let prev = Array.from({ length: b.length + 1 }, (_, i) => i);
+  for (let i = 1; i <= a.length; i++) {
+    const cur = [i];
+    for (let j = 1; j <= b.length; j++)
+      cur[j] = Math.min(
+        prev[j] + 1,
+        cur[j - 1] + 1,
+        prev[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1),
+      );
+    prev = cur;
+  }
+  return prev[b.length];
+}
+export function canGuess(g: PublicGame, id: string) {
+  return (
+    g.phase === "playing" && eligibleWinners(g).some((p) => p.id === id)
+  );
 }

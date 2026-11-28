@@ -2231,7 +2231,7 @@ dialog::backdrop {
 .victory-result .trophy-mark { animation: victory-bounce 800ms ease-out; }
 @keyframes victory-fall { from { transform: translateY(-20px) rotate(0deg); opacity: 1; } to { transform: translateY(105dvh) rotate(720deg); opacity: 0; } }
 @keyframes victory-bounce { 0% { transform: scale(.6) rotate(-15deg); } 45% { transform: scale(1.25) rotate(12deg); } 75% { transform: scale(.95) rotate(-5deg); } 100% { transform: scale(1) rotate(0); } }
-@media (prefers-reduced-motion: reduce) { .victory-confetti { display: none; } .victory-result .trophy-mark { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .victory-confetti i { display: none; } .victory-result .trophy-mark { animation: none; } }
 
 /* One guessing panel: best result, chronological history, then the composer. */
 .guess-panel .guesses-panel { border-top: 1px solid var(--line); padding-top: 12px; }
@@ -2266,23 +2266,94 @@ dialog::backdrop {
   .guess-panel .guess-form input { min-height: 46px; height: 46px; padding: 10px 12px; margin: 0; font-size: 16px; }
   .guess-input-label { display: none; }
   .guess-panel .guess-form label { margin-bottom: 0; }
+  /* Keyboard open: a slim dock right above the keyboard — best score in one
+     line, the last two guesses and the input. The game stays visible above. */
   html[data-guess-focused] .guess-panel {
     position: fixed;
     z-index: 45;
-    left: 12px;
-    width: calc(100% - 24px);
+    left: 8px;
+    width: calc(100% - 16px);
     top: var(--game-viewport-bottom);
     transform: translateY(-100%);
-    max-height: calc(var(--game-viewport-height) - 76px);
+    max-height: min(46vh, calc(var(--game-viewport-height) - 60px));
     display: flex;
     flex-direction: column;
     border-radius: 18px 18px 0 0;
-    box-shadow: 0 -8px 35px #0002;
-    padding: 10px 12px 8px;
+    box-shadow: 0 -8px 35px #0003;
+    padding: 8px 10px 8px;
+    gap: 0;
+    animation: dock-up 160ms ease-out;
   }
-  html[data-guess-focused] .guess-panel > .section-heading { flex-shrink: 0; }
-  html[data-guess-focused] .guess-panel .guesses-panel { display: flex; flex-direction: column; flex: 0 1 auto; overflow: hidden; }
-  html[data-guess-focused] .guess-panel .guess-list { min-height: 0; flex: 0 1 132px; }
+  html[data-guess-focused] .guess-panel > .section-heading { flex-shrink: 0; margin: 0; align-items: center; }
+  html[data-guess-focused] .guess-panel > .section-heading > div { display: flex; align-items: baseline; gap: 8px; }
+  html[data-guess-focused] .guess-panel .best-number { font-size: 22px; margin: 0; }
+  html[data-guess-focused] .guess-panel .best-number small { font-size: 13px; }
+  html[data-guess-focused] .guess-panel .heat-icon { width: 30px; height: 30px; border-radius: 10px; }
+  html[data-guess-focused] .guess-panel .heat-icon svg { width: 17px; height: 17px; }
+  html[data-guess-focused] .guess-panel .heat-track { height: 5px; margin-top: 4px; }
+  html[data-guess-focused] .guess-panel .heat-label { display: none; }
+  html[data-guess-focused] .guess-panel .guesses-panel { display: flex; flex-direction: column; flex: 0 1 auto; overflow: hidden; border: 0; padding-top: 4px; }
+  html[data-guess-focused] .guess-panel .guesses-panel > .section-heading,
+  html[data-guess-focused] .guess-panel .guesses-empty { display: none; }
+  html[data-guess-focused] .guess-panel .guess-list { min-height: 0; height: auto; max-height: 84px; flex: 0 1 84px; }
+  html[data-guess-focused] .guess-panel .guess-row { min-height: 40px; padding: 2px 0; }
+  html[data-guess-focused] .guess-panel .guess-form { margin-top: 6px; }
   html[data-guess-focused] .guess-form button,
   html[data-guess-focused] .guess-panel > .hint { display: none; }
+}
+
+@keyframes dock-up { from { transform: translateY(-100%) translateY(16px); opacity: .6; } }
+
+/* Heat colours: freezing blue → warm yellow → burning orange → exact green. */
+.heat-0, .heat-1 { --heat: #6aa9e0; }
+.heat-2 { --heat: #88cfea; }
+.heat-3 { --heat: #f4d06f; }
+.heat-4 { --heat: #f6a35b; }
+.heat-5 { --heat: #ff7657; }
+.heat-6 { --heat: var(--accent); }
+.guess-panel[class*="heat-"] .best-number { color: var(--heat); transition: color .4s; }
+.guess-panel.heat-0 .best-number { color: var(--text); }
+.guess-panel[class*="heat-"] .heat-track > span { background: linear-gradient(90deg, #6aa9e0, var(--heat)); }
+.guess-panel.heat-5 .heat-icon { color: var(--heat); animation: flame-flicker 1.4s ease-in-out infinite; }
+.guess-row { position: relative; isolation: isolate; }
+.guess-row .guess-bar {
+  position: absolute; left: 0; bottom: 0; height: 3px; border-radius: 3px;
+  background: var(--heat, var(--line)); opacity: .9; z-index: -1;
+  animation: bar-grow .6s cubic-bezier(.2,.8,.2,1) both;
+}
+.guess-row[class*="heat-"] .guess-percent { color: var(--heat); }
+.guess-row.latest { animation: row-pop .35s cubic-bezier(.2,1.4,.4,1); }
+.guess-row.latest.heat-5 .guess-percent { animation: hot-shake .5s .1s ease; }
+.sort-toggle { display: inline-flex; padding: 2px; border-radius: 9px; background: var(--panel2); gap: 2px; }
+.sort-toggle button { background: none; color: var(--muted); font-size: 11px; padding: 3px 8px; min-height: 24px; border-radius: 7px; gap: 3px; }
+.sort-toggle button.active { background: var(--panel); color: var(--text); box-shadow: 0 1px 4px #0002; }
+.guesses-panel .section-heading h2 { display: inline-flex; align-items: center; gap: 4px; }
+@keyframes bar-grow { from { width: 0 !important; } }
+@keyframes row-pop { from { transform: scale(.97); opacity: .4; } }
+@keyframes hot-shake { 20%,60% { transform: rotate(-6deg) scale(1.15); } 40%,80% { transform: rotate(6deg) scale(1.15); } }
+@keyframes flame-flicker { 0%,100% { transform: scale(1) rotate(0); } 30% { transform: scale(1.08) rotate(-4deg); } 60% { transform: scale(.96) rotate(3deg); } }
+@media (prefers-reduced-motion: reduce) {
+  .guess-row.latest, .guess-row .guess-bar, .guess-panel.heat-5 .heat-icon, .guess-row.latest.heat-5 .guess-percent { animation: none; }
+}
+
+/* Typing feedback: the field lights up green as soon as there's something in it. */
+input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),
+select {
+  transition: border-color 0.2s, box-shadow 0.2s, background 0.2s;
+}
+input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):focus,
+select:focus {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 4px #c2ef7426;
+}
+input[placeholder]:not(:placeholder-shown) {
+  border-color: var(--accent);
+}
+:root[data-theme="light"] input[placeholder]:not(:placeholder-shown),
+:root[data-theme="light"] input:focus {
+  border-color: #8fc94a;
+}
+input:focus-visible,
+select:focus-visible {
+  outline: none;
 }
