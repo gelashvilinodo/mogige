@@ -30,7 +30,7 @@ import {
 } from "lucide-react";
 import QRCode from "qrcode";
 import "@fontsource-variable/noto-sans-georgian";
-import { points, best, tries, heat, type Game } from "./game";
+import { points, best, tries, heat, heatLevel, type Game } from "./game";
 import { readSession, useRoom, type Session } from "./use-room";
 import { QrScanner } from "./QrScanner";
 import { useInstall } from "./use-install";
@@ -227,6 +227,7 @@ function App() {
     } = useRoom(session),
     { installed, install } = useInstall();
   const guessList = useRef<HTMLDivElement>(null);
+  const [sortBy, setSortBy] = useState<"time" | "heat">("time");
   const input = useRef<HTMLInputElement>(null),
     r = g?.rounds.at(-1),
     me = g?.players.find((p) => p.id === session?.id),
@@ -242,8 +243,17 @@ function App() {
   );
   useEffect(() => {
     const list = guessList.current;
-    if (list) list.scrollTop = list.scrollHeight;
-  }, [r?.id, own.length, own.at(-1)?.status]);
+    if (list) list.scrollTop = sortBy === "time" ? list.scrollHeight : 0;
+  }, [r?.id, own.length, own.at(-1)?.status, sortBy]);
+  const shown =
+    sortBy === "heat"
+      ? [...own].sort(
+          (a, b) =>
+            (b.status === "pending" ? 101 : b.score ?? -1) -
+            (a.status === "pending" ? 101 : a.score ?? -1),
+        )
+      : own;
+  const latest = own.at(-1)?.id;
   useEffect(() => {
     const root = document.documentElement;
     const viewport = window.visualViewport;
@@ -1012,7 +1022,9 @@ function App() {
                       </section>
                     ) : (
                       <>
-                        <section className="panel guess-panel">
+                        <section
+                          className={`panel guess-panel heat-${heatLevel(myBest)}`}
+                        >
                           <div className="section-heading">
                             <div>
                               <span className="eyebrow">
@@ -1048,8 +1060,32 @@ function App() {
                           </p>
                         <section className="guesses-panel" aria-label="შენი მცდელობები">
                           <div className="section-heading">
-                            <h2>შენი მცდელობები</h2>
-                            <span className="count">{own.length}</span>
+                            <h2>
+                              შენი მცდელობები{" "}
+                              <span className="count">{own.length}</span>
+                            </h2>
+                            {own.length > 1 && (
+                              <div
+                                className="sort-toggle"
+                                role="group"
+                                aria-label="დალაგება"
+                              >
+                                <button
+                                  className={sortBy === "time" ? "active" : ""}
+                                  onPointerDown={(e) => e.preventDefault()}
+                                  onClick={() => setSortBy("time")}
+                                >
+                                  ახალი
+                                </button>
+                                <button
+                                  className={sortBy === "heat" ? "active" : ""}
+                                  onPointerDown={(e) => e.preventDefault()}
+                                  onClick={() => setSortBy("heat")}
+                                >
+                                  <Flame size={12} /> ცხელი
+                                </button>
+                              </div>
+                            )}
                           </div>
                           {!own.length ? (
                             <div className="guesses-empty">
@@ -1062,11 +1098,18 @@ function App() {
                             </div>
                           ) : (
                             <div className="guess-list" ref={guessList} tabIndex={0} aria-label="მცდელობები ძველიდან ახლისკენ">
-                              {own.map((x) => (
+                              {shown.map((x) => (
                                   <div
-                                    className={`guess-row ${x.status === "scored" && x.score! >= 65 ? "near" : ""}`}
+                                    className={`guess-row ${x.status === "scored" ? `heat-${heatLevel(x.score || 0)}` : ""} ${x.status === "scored" && x.score! >= 65 ? "near" : ""} ${x.id === latest ? "latest" : ""}`}
                                     key={x.id}
                                   >
+                                    {x.status === "scored" && (
+                                      <span
+                                        className="guess-bar"
+                                        style={{ width: `${x.score}%` }}
+                                        aria-hidden
+                                      />
+                                    )}
                                     <div>
                                       <strong>{x.text}</strong>
                                       <small>

@@ -2303,3 +2303,35 @@ dialog::backdrop {
 }
 
 @keyframes dock-up { from { transform: translateY(-100%) translateY(16px); opacity: .6; } }
+
+/* Heat colours: freezing blue → warm yellow → burning orange → exact green. */
+.heat-0, .heat-1 { --heat: #6aa9e0; }
+.heat-2 { --heat: #88cfea; }
+.heat-3 { --heat: #f4d06f; }
+.heat-4 { --heat: #f6a35b; }
+.heat-5 { --heat: #ff7657; }
+.heat-6 { --heat: var(--accent); }
+.guess-panel[class*="heat-"] .best-number { color: var(--heat); transition: color .4s; }
+.guess-panel.heat-0 .best-number { color: var(--text); }
+.guess-panel[class*="heat-"] .heat-track > span { background: linear-gradient(90deg, #6aa9e0, var(--heat)); }
+.guess-panel.heat-5 .heat-icon { color: var(--heat); animation: flame-flicker 1.4s ease-in-out infinite; }
+.guess-row { position: relative; isolation: isolate; }
+.guess-row .guess-bar {
+  position: absolute; left: 0; bottom: 0; height: 3px; border-radius: 3px;
+  background: var(--heat, var(--line)); opacity: .9; z-index: -1;
+  animation: bar-grow .6s cubic-bezier(.2,.8,.2,1) both;
+}
+.guess-row[class*="heat-"] .guess-percent { color: var(--heat); }
+.guess-row.latest { animation: row-pop .35s cubic-bezier(.2,1.4,.4,1); }
+.guess-row.latest.heat-5 .guess-percent { animation: hot-shake .5s .1s ease; }
+.sort-toggle { display: inline-flex; padding: 2px; border-radius: 9px; background: var(--panel2); gap: 2px; }
+.sort-toggle button { background: none; color: var(--muted); font-size: 11px; padding: 3px 8px; min-height: 24px; border-radius: 7px; gap: 3px; }
+.sort-toggle button.active { background: var(--panel); color: var(--text); box-shadow: 0 1px 4px #0002; }
+.guesses-panel .section-heading h2 { display: inline-flex; align-items: center; gap: 4px; }
+@keyframes bar-grow { from { width: 0 !important; } }
+@keyframes row-pop { from { transform: scale(.97); opacity: .4; } }
+@keyframes hot-shake { 20%,60% { transform: rotate(-6deg) scale(1.15); } 40%,80% { transform: rotate(6deg) scale(1.15); } }
+@keyframes flame-flicker { 0%,100% { transform: scale(1) rotate(0); } 30% { transform: scale(1.08) rotate(-4deg); } 60% { transform: scale(.96) rotate(3deg); } }
+@media (prefers-reduced-motion: reduce) {
+  .guess-row.latest, .guess-row .guess-bar, .guess-panel.heat-5 .heat-icon, .guess-row.latest.heat-5 .guess-percent { animation: none; }
+}
