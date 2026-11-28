@@ -1095,3 +1095,90 @@ html[data-hub-playing].mogige-shell body {
     gap: 0;
   }
 }
+/* Each game card carries its own colour so the list is easy to scan. */
+.hub-game-card { --game: #b7e77f; overflow: hidden; }
+.hub-game-card.game-draw { --game: #d0adff; }
+.hub-game-card.game-city { --game: #87c9f1; }
+.hub-game-card::before {
+  content: "";
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 4px;
+  background: var(--game);
+  opacity: 0.85;
+}
+.hub-game-card::after {
+  content: "";
+  position: absolute;
+  width: 180px;
+  height: 180px;
+  right: -60px;
+  bottom: -90px;
+  border-radius: 50%;
+  background: radial-gradient(circle, color-mix(in srgb, var(--game) 22%, transparent), transparent 70%);
+  pointer-events: none;
+  transition: transform 0.4s ease;
+}
+.hub-game-card.pickable:hover::after { transform: scale(1.35); }
+.hub-game-card.pickable:hover { border-color: var(--game); }
+.pickable:hover .hub-game-icon { animation: hub-wiggle 600ms ease; }
+.hub-game-main, .hub-info-button { position: relative; z-index: 1; }
+.hub-info-button { position: absolute; }
+.hub-gamebar .hub-info-button { position: static; }
+@media (max-width: 750px) {
+  .hub-room-heading {
+    flex-direction: column-reverse;
+    gap: 14px;
+  }
+  .hub-room-heading h1 {
+    font-size: 22px;
+    line-height: 1.45;
+    margin: 6px 0 0;
+  }
+  .hub-room-code {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 10px 14px;
+    border-radius: 14px;
+  }
+  .hub-room-code strong {
+    font-size: 24px;
+    order: 2;
+  }
+  .hub-room-code small {
+    order: 3;
+    padding: 6px 10px;
+    border-radius: 999px;
+    background: var(--accent);
+    color: var(--ink);
+    font-size: 11px;
+    font-weight: 700;
+  }
+  .hub-steps {
+    gap: 6px;
+    margin-top: 10px;
+  }
+  .hub-steps li {
+    padding: 4px 10px 4px 4px;
+    font-size: 11px;
+  }
+  .hub-steps li > span {
+    width: 19px;
+    height: 19px;
+    font-size: 10px;
+  }
+  .hub-game-min {
+    margin-left: 57px;
+  }
+}
+/* Phone keyboard open inside a game: give the game the space, hide the site header. */
+@media (max-width: 750px) {
+  html[data-keyboard-open][data-hub-playing] {
+    --hub-header-total: 0px;
+  }
+  html[data-keyboard-open][data-hub-playing] .hub-header {
+    display: none;
+  }
+}
