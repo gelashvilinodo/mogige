@@ -566,8 +566,10 @@
   left: 0;
   right: 0;
   top: calc(var(--hub-header-total) + var(--hub-bar));
+  /* Keep the game in the layout viewport. Resizing a focused iframe to the
+     visual viewport fights iOS keyboard panning and exposes a blank panel. */
   height: calc(
-    var(--hub-vh, 100dvh) - var(--hub-header-total) - var(--hub-bar)
+    100% - var(--hub-header-total) - var(--hub-bar)
   );
 }
 .hub-game-frame {
@@ -1171,14 +1173,5 @@ html[data-hub-playing].mogige-shell body {
   }
   .hub-game-min {
     margin-left: 57px;
-  }
-}
-/* Phone keyboard open inside a game: give the game the space, hide the site header. */
-@media (max-width: 750px) {
-  html[data-keyboard-open][data-hub-playing] {
-    --hub-header-total: 0px;
-  }
-  html[data-keyboard-open][data-hub-playing] .hub-header {
-    display: none;
   }
 }

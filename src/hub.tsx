@@ -125,7 +125,9 @@ function App() {
     [frameReady, setFrameReady] = useState(false);
   const frame = useRef<HTMLIFrameElement>(null);
   const { installed, install } = useInstall();
-  const active = room?.active,
+  // The socket state clears in an effect, one render after leaving. Never
+  // render the old game's iframe after its session has already been removed.
+  const active = session ? room?.active : undefined,
     selected = games.find((g) => g.id === active?.game),
     host = room?.host === session?.id;
   const invite = session ? `${location.origin}/?room=${session.code}` : "";
@@ -276,6 +278,7 @@ function App() {
     setSession(null);
     setConfirm(null);
     setCode("");
+    setView("create");
     setNotice("");
     history.replaceState(null, "", "/");
   }
