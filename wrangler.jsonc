@@ -15,12 +15,14 @@
       { "name": "HUBS", "class_name": "HubRoom" },
       { "name": "DRAWROOMS", "class_name": "DrawingRoom" },
       { "name": "CITYROOMS", "class_name": "CityRoom" },
+      { "name": "HANGROOMS", "class_name": "HangmanRoom" },
       { "name": "JUDGES", "class_name": "WordJudge" },
     ],
   },
   "migrations": [
     { "tag": "v1", "new_sqlite_classes": ["GameRoom", "WordJudge"] },
     { "tag": "v2-mogige", "new_sqlite_classes": ["HubRoom", "DrawingRoom", "CityRoom"] },
+    { "tag": "v3-hangman", "new_sqlite_classes": ["HangmanRoom"] },
   ],
   "vars": {
     "ANTHROPIC_MODEL": "claude-haiku-5-5",
