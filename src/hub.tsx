@@ -26,6 +26,7 @@ import {
   Pencil,
   MapPin,
   CaseSensitive,
+  VenetianMask,
   Volume2,
   VolumeX,
   Download,
@@ -88,7 +89,7 @@ function Modal({
     </dialog>
   );
 }
-const icons = { axlos: Target, draw: Pencil, city: MapPin, hangman: CaseSensitive };
+const icons = { axlos: Target, draw: Pencil, city: MapPin, hangman: CaseSensitive, mission: VenetianMask };
 function App() {
   const [session, setSession] = useState<Session | null>(storedSession);
   const { room, connected, error, setError, terminal, send } = useHub(session);

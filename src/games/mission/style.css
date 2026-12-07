@@ -1,0 +1,243 @@
+/* სპეც მისია — builds on the shared draw stylesheet's tokens and layout. */
+.mission-main .play-grid {
+  grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr);
+}
+.mission-main .board-panel {
+  max-width: 600px;
+  /* Stay at the top even when the side column grows taller. */
+  margin: 0 auto;
+}
+
+/* The secret mission card ---------------------------------------------- */
+.mission-card {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 20px;
+  margin-bottom: 12px;
+  border: 1px solid var(--line);
+  background:
+    radial-gradient(circle at 100% 0%, #c2ef7414, transparent 55%),
+    var(--panel);
+}
+.mission-card.kind-do {
+  background:
+    radial-gradient(circle at 100% 0%, #a78bfa1f, transparent 55%),
+    var(--panel);
+}
+.mission-card.kind-bring {
+  background:
+    radial-gradient(circle at 100% 0%, #fbbf2422, transparent 55%),
+    var(--panel);
+}
+.mission-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.kind-badge {
+  padding: 5px 11px;
+  border-radius: 999px;
+  font-size: 13px;
+  font-weight: 750;
+  color: #10140a;
+  background: var(--accent);
+}
+.kind-do .kind-badge {
+  background: #a78bfa;
+}
+.kind-bring .kind-badge {
+  background: #fbbf24;
+}
+.mission-text {
+  margin: 0;
+  font-size: clamp(22px, 5.5vw, 30px);
+  font-weight: 800;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+  transition: filter 0.2s;
+}
+/* Hide it from a curious neighbour; a tap shows it again. */
+.mission-text.is-hidden {
+  filter: blur(11px);
+  cursor: pointer;
+  user-select: none;
+}
+.swap-button {
+  align-self: center;
+  font-size: 13px;
+  color: var(--muted);
+}
+.mission-card.is-done {
+  align-items: center;
+  text-align: center;
+}
+.mission-card.is-done h2 {
+  margin: 0;
+}
+.catch-button {
+  margin-bottom: 12px;
+}
+.catch-wait {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 14px 16px;
+  margin-bottom: 12px;
+  border-color: var(--accent);
+  font-size: 14px;
+}
+.catch-wait svg {
+  flex-shrink: 0;
+  margin-top: 2px;
+  color: var(--accent);
+}
+
+/* Dialogs -------------------------------------------------------------- */
+.pick-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+  gap: 8px;
+  margin-top: 12px;
+}
+.pick-list button {
+  justify-content: flex-start;
+  gap: 8px;
+}
+.quote {
+  margin: 8px 0 12px;
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: var(--bg);
+  border: 1px solid var(--line);
+  font-size: 18px;
+  font-weight: 750;
+}
+/* Small on purpose: protesting should be possible, not tempting. */
+.protest-link {
+  display: block;
+  margin: 14px auto 0;
+  padding: 4px 8px;
+  border: 0;
+  background: none;
+  color: var(--muted);
+  font: inherit;
+  font-size: 12px;
+  text-decoration: underline;
+  opacity: 0.7;
+  cursor: pointer;
+}
+.protest-link:hover {
+  opacity: 1;
+}
+
+/* Feed and review ------------------------------------------------------ */
+.compact-panel h3 {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+.moves ol {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 6px;
+  font-size: 13px;
+}
+.moves li {
+  padding: 7px 10px;
+  border-radius: 9px;
+  background: var(--bg);
+  border-left: 3px solid var(--line);
+  overflow-wrap: anywhere;
+}
+.moves li.hit {
+  border-left-color: var(--accent);
+}
+.moves li.miss {
+  border-left-color: var(--danger);
+}
+.moves li.skip {
+  color: var(--muted);
+  text-decoration: line-through;
+}
+.moves li b {
+  color: var(--accent);
+  white-space: nowrap;
+}
+.moves li.miss b {
+  color: var(--danger);
+}
+:root[data-theme="light"] .moves li b {
+  color: #4b731c;
+}
+.review-panel h2 {
+  margin-top: 0;
+}
+.review-player {
+  padding: 12px 0;
+  border-bottom: 1px solid var(--line);
+}
+.review-player:last-child {
+  border-bottom: 0;
+}
+.review-head {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 6px;
+}
+.review-player ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 4px;
+}
+.review-player li {
+  display: flex;
+  flex-direction: column;
+  padding: 7px 10px;
+  border-radius: 9px;
+  background: var(--bg);
+  font-size: 14px;
+}
+.review-player li small {
+  color: var(--muted);
+}
+.review-player li.done small {
+  color: var(--accent);
+}
+:root[data-theme="light"] .review-player li.done small {
+  color: #4b731c;
+}
+.statistics .score-row {
+  padding: 12px 0;
+  border-bottom: 1px solid var(--line);
+}
+
+/* Responsive ----------------------------------------------------------- */
+@media (max-width: 700px) {
+  .mission-main .score-strip {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    margin-bottom: 10px;
+    scrollbar-width: none;
+  }
+  .mission-main .score-chip {
+    flex-shrink: 0;
+    padding: 6px 10px;
+  }
+  .mission-card {
+    padding: 16px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .mission-text {
+    transition: none;
+  }
+}
+.review-player li.cancelled small {
+  color: var(--muted);
+}

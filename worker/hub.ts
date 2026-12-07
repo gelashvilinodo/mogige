@@ -7,12 +7,15 @@ import type { DrawingRoom } from "./games/draw/index";
 import type { CityRoom } from "./games/city/index";
 import type { HangmanRoom } from "./games/hangman/index";
 import { createGame as hangmanGame } from "./games/hangman/engine";
+import type { MissionRoom } from "./games/mission/index";
+import { createGame as missionGame } from "./games/mission/engine";
 export interface HubEnv {
   HUBS: DurableObjectNamespace<HubRoom>;
   ROOMS: DurableObjectNamespace<GameRoom>;
   DRAWROOMS: DurableObjectNamespace<DrawingRoom>;
   CITYROOMS: DurableObjectNamespace<CityRoom>;
   HANGROOMS: DurableObjectNamespace<HangmanRoom>;
+  MISSIONROOMS: DurableObjectNamespace<MissionRoom>;
   ANTHROPIC_API_KEY?: string;
 }
 const json = (value: unknown, status = 200) =>
@@ -88,7 +91,9 @@ export class HubRoom extends DurableObject<HubEnv> {
           ? this.env.DRAWROOMS
           : active.game === "hangman"
             ? this.env.HANGROOMS
-            : this.env.CITYROOMS;
+            : active.game === "mission"
+              ? this.env.MISSIONROOMS
+              : this.env.CITYROOMS;
     return ns.get(ns.idFromName(`mogige:${this.room.code}:${active.run}`));
   }
   async gameRequest(path: string, body?: unknown) {
@@ -206,7 +211,7 @@ export class HubRoom extends DurableObject<HubEnv> {
         const id = this.tokens[u.searchParams.get("token") || ""];
         if (!id || !this.room.players.some((p) => p.id === id))
           return json({ error: "ხელახლა შემოდი ოთახში" }, 401);
-        const play = u.pathname.match(/^\/play\/(axlos|draw|city|hangman)$/);
+        const play = u.pathname.match(/^\/play\/(axlos|draw|city|hangman|mission)$/);
         if (play) {
           const active = this.room.active;
           ensure(
@@ -332,6 +337,12 @@ export class HubRoom extends DurableObject<HubEnv> {
                 id,
                 players.find((p) => p.id === id)!.name,
                 undefined,
+              );
+            if (game === "mission")
+              initial = missionGame(
+                room.code,
+                id,
+                players.find((p) => p.id === id)!.name,
               );
             if (game === "hangman")
               initial = hangmanGame(

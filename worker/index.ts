@@ -2,7 +2,8 @@ import { HubRoom, type HubEnv } from "./hub";
 import { DrawingRoom } from "./games/draw/index";
 import { CityRoom } from "./games/city/index";
 import { HangmanRoom } from "./games/hangman/index";
-export { HubRoom, DrawingRoom, CityRoom, HangmanRoom };
+import { MissionRoom } from "./games/mission/index";
+export { HubRoom, DrawingRoom, CityRoom, HangmanRoom, MissionRoom };
 import { managedRequest } from "./managed";
 import { DurableObject } from "cloudflare:workers";
 import type { Game } from "../src/game";
@@ -51,7 +52,7 @@ export default {
         return json({ error: "თავისუფალი ოთახი ვერ მოიძებნა" }, 503);
       }
       const hub = u.pathname.match(/^\/api\/hub\/rooms\/(\d{4})(\/join|\/socket)$/);
-      const play = u.pathname.match(/^\/api\/play\/(axlos|draw|city|hangman)\/rooms\/(\d{4})\/socket$/);
+      const play = u.pathname.match(/^\/api\/play\/(axlos|draw|city|hangman|mission)\/rooms\/(\d{4})\/socket$/);
       if (hub || play) {
         if (req.method !== "GET" && req.method !== "POST") return json({ error: "მეთოდი დაუშვებელია" }, 405);
         const code = hub ? hub[1] : play![2];
