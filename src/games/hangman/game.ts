@@ -5,13 +5,34 @@ export const alphabet = [..."აბგდევზთიკლმნოპჟრ
 export const maxMisses = 7;
 export const turnOptions = [0, 15, 30] as const;
 export const minimumPlayers = 3;
+/** Harder means longer words. Every word has at least 6 letters. */
+export const difficulties = {
+  easy: { name: "მარტივი", min: 6, max: 7 },
+  medium: { name: "საშუალო", min: 8, max: 9 },
+  hard: { name: "რთული", min: 10, max: 30 },
+} as const;
+export type Difficulty = keyof typeof difficulties;
 export type Settings = {
   /** Seconds per letter turn; 0 means no timer. */
   seconds: (typeof turnOptions)[number];
+  /** Word length band for suggestions and the chooser's own word. */
+  difficulty?: Difficulty;
   /** Who picks the first word. Defaults to the host. */
   first?: string;
 };
-export const defaultSettings: Settings = { seconds: 0 };
+export const defaultSettings: Settings = { seconds: 0, difficulty: "medium" };
+export function band(s: Settings) {
+  return difficulties[s.difficulty ?? "medium"];
+}
+export function lengthLabel(s: Settings) {
+  const b = band(s);
+  return b.max >= 30 ? `${b.min}+ ასო` : `${b.min}–${b.max} ასო`;
+}
+/** A word the chooser may pick under the current difficulty. */
+export function validChoice(value: string, s: Settings) {
+  const b = band(s);
+  return validWord(value) && value.length >= b.min && value.length <= b.max;
+}
 export type Player = {
   id: string;
   name: string;

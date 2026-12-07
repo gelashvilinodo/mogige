@@ -2,6 +2,9 @@ import {
   alphabet,
   alive,
   defaultSettings,
+  difficulties,
+  lengthLabel,
+  validChoice,
   maskOf,
   maxMisses,
   minimumPlayers,
@@ -26,10 +29,18 @@ export function settings(input: unknown, players: Game["players"]): Settings {
     "აირჩიე ჯერის დრო",
   );
   ensure(
+    s.difficulty === undefined || s.difficulty in difficulties,
+    "აირჩიე სირთულე",
+  );
+  ensure(
     s.first === undefined || players.some((p) => p.id === s.first),
     "აირჩიე, ვინ ჩაიფიქრებს პირველ სიტყვას",
   );
-  return { seconds: s.seconds, ...(s.first ? { first: s.first } : {}) };
+  return {
+    seconds: s.seconds,
+    difficulty: s.difficulty ?? "medium",
+    ...(s.first ? { first: s.first } : {}),
+  };
 }
 export function createGame(code: string, id: string, name: string): Game {
   return {
@@ -135,7 +146,11 @@ export function command(
       const word = normalizeWord(b.word);
       ensure(
         validWord(word),
-        "მხოლოდ ერთი სიტყვა ქართული ასოებით — 2-დან 30 ასომდე, ჰარის გარეშე",
+        "მხოლოდ ერთი სიტყვა ქართული ასოებით, ჰარის გარეშე",
+      );
+      ensure(
+        validChoice(word, g.settings),
+        `ამ სირთულეზე სიტყვას უნდა ჰქონდეს ${lengthLabel(g.settings)}`,
       );
       r.word = word;
       r.mask = maskOf(word, []);

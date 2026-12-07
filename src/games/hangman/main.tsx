@@ -33,11 +33,16 @@ import {
   score,
   turnOptions,
   validWord,
+  validChoice,
+  band,
+  lengthLabel,
+  difficulties,
+  type Difficulty,
   type Game,
   type Round,
 } from "./game";
 import { readSession, useRoom } from "./use-room";
-import { words } from "../../words";
+import { wordsFor } from "./words";
 import { PartyCelebration } from "../../victory";
 import { useEmbedded, leaveSharedRoom } from "../../embedded";
 function saved(key: string, fallback = "") {
@@ -47,11 +52,8 @@ function saved(key: string, fallback = "") {
     return fallback;
   }
 }
-const suggestionPool = words
-  .map((w) => normalizeWord(w.text))
-  .filter(validWord);
-function randomSuggestions(count = 4) {
-  const pool = [...new Set(suggestionPool)],
+function randomSuggestions(level: Difficulty, count = 4) {
+  const pool = wordsFor(level),
     out: string[] = [];
   while (out.length < count && pool.length)
     out.push(...pool.splice(Math.floor(Math.random() * pool.length), 1));
@@ -107,7 +109,8 @@ function Rules({ close }: { close: () => void }) {
       <div className="rules">
         <p>
           ერთი მოთამაშე ჩაიფიქრებს ერთ სიტყვას — შემოთავაზებულს ან საკუთარს
-          (ჰარის გარეშე).
+          (ჰარის გარეშე, მინიმუმ 6 ასო). რაც უფრო რთულია დონე, მით უფრო
+          გრძელია სიტყვა: მარტივი 6–7 ასო, საშუალო 8–9, რთული 10+.
           დანარჩენები ცდილობენ მის გამოცნობას. საჭიროა მინიმუმ {minimumPlayers}{" "}
           მოთამაშე.
         </p>
@@ -299,16 +302,21 @@ function SolveForm({
 }
 function ChooseWord({
   connected,
+  settings,
   onChoose,
 }: {
   connected: boolean;
+  settings: Game["settings"];
   onChoose: (w: string) => void;
 }) {
-  const [ideas, setIdeas] = useState(() => randomSuggestions());
+  const level = settings.difficulty ?? "medium";
+  const [ideas, setIdeas] = useState(() => randomSuggestions(level));
   const [text, setText] = useState(""),
     [hidden, setHidden] = useState(false);
   const clean = normalizeWord(text),
-    ok = validWord(clean);
+    ok = validChoice(clean, settings),
+    tooShort = validWord(clean) && clean.length < band(settings).min,
+    tooLong = validWord(clean) && clean.length > band(settings).max;
   return (
     <section className="panel choose-panel">
       <span className="aside-icon">
@@ -333,7 +341,7 @@ function ChooseWord({
         <button
           type="button"
           className="secondary small-button"
-          onClick={() => setIdeas(randomSuggestions())}
+          onClick={() => setIdeas(randomSuggestions(level))}
         >
           <Shuffle size={15} />
           სხვები
@@ -368,8 +376,11 @@ function ChooseWord({
             </button>
           </div>
           <span className="hint">
-            მხოლოდ ერთი სიტყვა ქართული ასოებით, ჰარის გარეშე — 2-დან 30
-            ასომდე.
+            {tooShort
+              ? `ცოტა მოკლეა — საჭიროა ${lengthLabel(settings)}.`
+              : tooLong
+                ? `ძალიან გრძელია — საჭიროა ${lengthLabel(settings)}.`
+                : `ერთი სიტყვა ქართული ასოებით · ${difficulties[level].name}: ${lengthLabel(settings)}.`}
           </span>
         </label>
         <button className="primary full" disabled={!connected || !ok}>
@@ -562,6 +573,27 @@ function App() {
                       </select>
                     </label>
                     <label>
+                      სიტყვების სირთულე
+                      <select
+                        value={g.settings.difficulty ?? "medium"}
+                        onChange={(e) =>
+                          act("settings", {
+                            settings: {
+                              ...g.settings,
+                              difficulty: e.target.value,
+                            },
+                          })
+                        }
+                      >
+                        {(Object.keys(difficulties) as Difficulty[]).map((d) => (
+                          <option key={d} value={d}>
+                            {difficulties[d].name} ·{" "}
+                            {lengthLabel({ ...g.settings, difficulty: d })}
+                          </option>
+                        ))}
+                      </select>
+                    </label>
+                    <label>
                       პირველ სიტყვას ჩაიფიქრებს
                       <select
                         value={g.settings.first || ""}
@@ -716,6 +748,7 @@ function App() {
                     chooser ? (
                       <ChooseWord
                         connected={connected}
+                        settings={g.settings}
                         onChoose={(word) => act("word", { word })}
                       />
                     ) : (
