@@ -10,6 +10,8 @@ import {
   minimumPlayers,
   nextChooser,
   nextTurn,
+  roundOrder,
+  totalMisses,
   normalizeWord,
   turnOptions,
   validWord,
@@ -17,7 +19,7 @@ import {
   type Round,
   type Settings,
 } from "../../../src/games/hangman/game";
-export const offlineSkipMs = 15000;
+const offlineSkipMs = 15000;
 export function ensure(ok: unknown, message: string): asserts ok {
   if (!ok) throw new Error(message);
 }
@@ -65,8 +67,12 @@ function newRound(chooser: string): Round {
     moves: [],
   };
 }
+/** Hand the turn on to the next guesser after `after`. */
 function giveTurn(g: Game, r: Round, after: string | undefined, now: number) {
-  r.turn = nextTurn(g, r, after);
+  setTurn(g, r, nextTurn(g, r, after), now);
+}
+function setTurn(g: Game, r: Round, id: string | undefined, now: number) {
+  r.turn = id;
   r.turnAt = now;
   if (g.settings.seconds) r.deadline = now + g.settings.seconds * 1000;
   else delete r.deadline;
@@ -155,8 +161,9 @@ export function command(
       r.word = word;
       r.mask = maskOf(word, []);
       r.startedAt = now;
+      r.order = roundOrder(g, r.chooser);
       g.phase = "playing";
-      giveTurn(g, r, r.chooser, now);
+      giveTurn(g, r, undefined, now);
       return;
     }
     case "letter": {
@@ -175,11 +182,13 @@ export function command(
       if (hit) {
         r.mask = maskOf(r.word, r.letters);
         if (!r.mask.includes(null)) return endRound(g, r, id, "letters", now);
-      } else {
-        r.misses[id] = (r.misses[id] || 0) + 1;
-        if (r.misses[id] >= maxMisses) r.out[id] = "hanged";
+        // A right letter keeps the turn: guess again.
+        return setTurn(g, r, id, now);
       }
-      if (!alive(g, r).length) return endRound(g, r, r.chooser, "hanged", now);
+      r.misses[id] = (r.misses[id] || 0) + 1;
+      // The shared drawing is finished: everyone loses, the chooser scores.
+      if (totalMisses(r) >= maxMisses)
+        return endRound(g, r, r.chooser, "hanged", now);
       giveTurn(g, r, id, now);
       return;
     }

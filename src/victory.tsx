@@ -11,23 +11,31 @@ export function prepareVictorySound() {
     void audio.resume().catch(() => {});
   } catch {}
 }
-function fanfare() {
-  if (
-    localStorage.getItem("mogige.sound") === "off" ||
-    !audio ||
-    audio.state !== "running"
-  )
-    return;
-  const now = audio.currentTime;
-  [523.25, 659.25, 783.99, 1046.5, 783.99, 1046.5].forEach((frequency, i) => {
+function soundOn() {
+  return (
+    localStorage.getItem("mogige.sound") !== "off" &&
+    !!audio &&
+    audio.state === "running"
+  );
+}
+/** Plays [frequency, start offset, length] notes; `to` bends each note. */
+function notes(
+  list: [number, number, number, number?][],
+  type: OscillatorType,
+  gain: number,
+) {
+  if (!soundOn()) return;
+  const now = audio!.currentTime;
+  for (const [frequency, at, length, to] of list) {
     const tone = audio!.createOscillator(),
       volume = audio!.createGain();
-    const start = now + i * 0.13,
-      end = start + (i === 5 ? 0.55 : 0.2);
-    tone.type = "triangle";
-    tone.frequency.value = frequency;
+    const start = now + at,
+      end = start + length;
+    tone.type = type;
+    tone.frequency.setValueAtTime(frequency, start);
+    if (to) tone.frequency.linearRampToValueAtTime(to, end);
     volume.gain.setValueAtTime(0, start);
-    volume.gain.linearRampToValueAtTime(0.12, start + 0.015);
+    volume.gain.linearRampToValueAtTime(gain, start + 0.012);
     volume.gain.exponentialRampToValueAtTime(0.001, end);
     tone.connect(volume).connect(audio!.destination);
     tone.start(start);
@@ -36,36 +44,54 @@ function fanfare() {
       tone.disconnect();
       volume.disconnect();
     };
-  });
+  }
+}
+/** A bright two-note "ding-ding" for a right answer. */
+export function successSound() {
+  notes(
+    [
+      [880, 0, 0.14],
+      [1318.5, 0.09, 0.32],
+    ],
+    "triangle",
+    0.11,
+  );
+}
+/** A low game-show buzzer for a wrong answer. */
+export function buzzSound() {
+  notes(
+    [
+      [146.8, 0, 0.42, 130.8],
+      [155.6, 0, 0.42, 138.6],
+    ],
+    "sawtooth",
+    0.045,
+  );
+}
+function fanfare() {
+  notes(
+    [523.25, 659.25, 783.99, 1046.5, 783.99, 1046.5].map(
+      (f, i) => [f, i * 0.13, i === 5 ? 0.55 : 0.2] as [number, number, number],
+    ),
+    "triangle",
+    0.12,
+  );
 }
 // A short, friendly "wah-wah" for everyone who didn't win this time.
 function consolation() {
-  if (
-    localStorage.getItem("mogige.sound") === "off" ||
-    !audio ||
-    audio.state !== "running"
-  )
-    return;
-  const now = audio.currentTime;
-  [392, 370, 349.23, 311.13].forEach((frequency, i) => {
-    const tone = audio!.createOscillator(),
-      volume = audio!.createGain();
-    const start = now + i * 0.22,
-      end = start + (i === 3 ? 0.6 : 0.24);
-    tone.type = "sine";
-    tone.frequency.setValueAtTime(frequency, start);
-    if (i === 3) tone.frequency.linearRampToValueAtTime(frequency * 0.94, end);
-    volume.gain.setValueAtTime(0, start);
-    volume.gain.linearRampToValueAtTime(0.06, start + 0.02);
-    volume.gain.exponentialRampToValueAtTime(0.001, end);
-    tone.connect(volume).connect(audio!.destination);
-    tone.start(start);
-    tone.stop(end);
-    tone.onended = () => {
-      tone.disconnect();
-      volume.disconnect();
-    };
-  });
+  notes(
+    [392, 370, 349.23, 311.13].map(
+      (f, i) =>
+        [f, i * 0.22, i === 3 ? 0.6 : 0.24, i === 3 ? f * 0.94 : undefined] as [
+          number,
+          number,
+          number,
+          number?,
+        ],
+    ),
+    "sine",
+    0.06,
+  );
 }
 const winLines = ["შენ მოიგე!", "ჩემპიონი!", "აი ეს არის!", "ბრავო, ბრავო!"],
   loseLines = ["ახლოს იყავი!", "შემდეგ ჯერზე!", "რევანში?", "არაუშავს, კიდევ ერთი!"];
@@ -102,10 +128,13 @@ export function PartyCelebration({
   event,
   winners,
   player,
+  consolation: wahWah = true,
 }: {
   event?: string;
   winners: string[];
   player?: string;
+  /** Play the "wah-wah" for players who didn't win. */
+  consolation?: boolean;
 }) {
   const previous = useRef<string | undefined>(undefined);
   const [celebrating, setCelebrating] = useState(false);
@@ -134,7 +163,7 @@ export function PartyCelebration({
     const won = !!player && winners.includes(player);
     setLine(player ? pick(won ? winLines : loseLines, state) : "");
     if (won) fanfare();
-    else if (player) consolation();
+    else if (player && wahWah) consolation();
     const timer = window.setTimeout(() => setCelebrating(false), 4500);
     return () => window.clearTimeout(timer);
   }, [event, winnerKey, player]);
