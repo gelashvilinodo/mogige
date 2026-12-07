@@ -1,10 +1,11 @@
-const game = location.pathname.match(/^\/play\/(axlos|draw|city)$/)?.[1];
+const game = location.pathname.match(/^\/play\/(axlos|draw|city|hangman)$/)?.[1];
 // Each game is a separately loaded entry, including its own stylesheet. Keeping
 // the loaders separate also prevents a conditional import from sharing CSS deps.
 const loaders = {
   axlos: () => import("./main"),
   draw: () => import("./games/draw/main"),
   city: () => import("./games/city/main"),
+  hangman: () => import("./games/hangman/main"),
   hub: () => import("./hub"),
 };
 if (game && window.parent === window) {

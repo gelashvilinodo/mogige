@@ -1,0 +1,508 @@
+/* ჩამოხრჩობანა — builds on the shared draw stylesheet's tokens and layout. */
+.hang-main .play-grid {
+  grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr);
+}
+.hang-main .board-panel {
+  max-width: 600px;
+  /* Stay at the top even when the side column grows taller. */
+  margin: 0 auto;
+}
+.score-chip.turn {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px #c2ef7422;
+}
+.score-chip > svg {
+  color: #f8c68d;
+  flex-shrink: 0;
+}
+
+/* Gallows ------------------------------------------------------------- */
+.gallows {
+  width: 150px;
+  height: auto;
+  display: block;
+  overflow: visible;
+  stroke: var(--text);
+  stroke-width: 4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  fill: none;
+}
+.gallows.small {
+  width: 64px;
+  stroke-width: 5;
+}
+.gallows .frame {
+  stroke: var(--muted);
+  opacity: 0.8;
+}
+.gallows .rope {
+  stroke: #d9a35b;
+  stroke-width: 3;
+}
+.gallows .part {
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  opacity: 0;
+  transition:
+    stroke-dashoffset 0.45s ease-out,
+    opacity 0.2s;
+}
+.gallows .part.on {
+  stroke-dashoffset: 0;
+  opacity: 1;
+}
+.gallows circle.part {
+  stroke-dasharray: none;
+  transform-box: fill-box;
+  transform-origin: center;
+  transform: scale(0.3);
+  transition:
+    transform 0.35s cubic-bezier(0.3, 1.6, 0.5, 1),
+    opacity 0.2s;
+}
+.gallows circle.part.on {
+  transform: scale(1);
+}
+.gallows .eyes {
+  stroke: var(--danger);
+  stroke-width: 2.5;
+}
+/* Both swings pivot where the rope meets the beam. */
+.gallows .swing,
+.gallows .head-group {
+  transform-box: view-box;
+  transform-origin: 88px 10px;
+}
+/* Once the body is drawn, the figure starts a slow, smooth swing. */
+.gallows.swinging .swing {
+  animation: swing 5s ease-in-out 0.5s infinite;
+}
+.gallows .body-group {
+  transform-box: view-box;
+  transform-origin: 88px 118px;
+  transition:
+    transform 0.9s cubic-bezier(0.55, 0, 0.75, 0.3),
+    opacity 0.9s;
+}
+/* The seventh miss: the body drops to the ground, the head stays on the rope. */
+.gallows.hanged .body-group {
+  transform: translate(-32px, 22px) rotate(90deg);
+  opacity: 0.55;
+}
+.gallows.hanged .head-group {
+  animation: swing 3.6s ease-in-out 0.9s infinite;
+}
+.gallows.hanged .head {
+  stroke: var(--danger);
+}
+/* Starts and ends at rest, so it eases in without a jump. */
+@keyframes swing {
+  0%,
+  100% {
+    transform: rotate(0deg);
+  }
+  25% {
+    transform: rotate(4deg);
+  }
+  75% {
+    transform: rotate(-4deg);
+  }
+}
+
+/* Word ---------------------------------------------------------------- */
+.word-slots {
+  container-type: inline-size;
+  display: flex;
+  flex-wrap: nowrap;
+  justify-content: center;
+  gap: 6px;
+  padding: 22px 12px;
+  margin-bottom: 14px;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 20px;
+}
+/* Slots shrink so even a long word stays on one line. */
+.slot {
+  width: min(34px, calc((100% - (var(--n) - 1) * 6px) / var(--n)));
+  height: 46px;
+  display: grid;
+  place-items: center;
+  font-size: min(24px, calc((100cqw - (var(--n) - 1) * 6px) / var(--n) * 0.75));
+  font-weight: 750;
+  border-bottom: 3px solid var(--line);
+  color: var(--text);
+}
+.slot.open {
+  border-color: var(--accent);
+  animation: pop 0.4s cubic-bezier(0.3, 1.6, 0.5, 1);
+}
+.slot.secret {
+  color: var(--muted);
+  opacity: 0.45;
+}
+:root[data-theme="light"] .slot.open {
+  border-color: #6c9b2c;
+}
+@keyframes pop {
+  from {
+    transform: translateY(8px) scale(0.6);
+    opacity: 0;
+  }
+}
+
+/* The guesser's stage: word, drawing, mistakes ------------------------ */
+.stage {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  padding: 16px 18px 14px;
+  margin-bottom: 12px;
+  transition:
+    border-color 0.2s,
+    box-shadow 0.2s;
+}
+.stage .word-slots {
+  background: none;
+  border: 0;
+  padding: 0;
+  margin: 0;
+  width: 100%;
+}
+.stage .gallows {
+  width: 210px;
+}
+.stage.my-turn {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 4px #c2ef7420;
+}
+.stage.is-out {
+  border-color: color-mix(in srgb, var(--danger) 45%, transparent);
+}
+.miss-line {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 8px 14px;
+}
+.miss-line strong {
+  font-size: 17px;
+}
+.miss-line b {
+  color: var(--danger);
+  font-size: 20px;
+}
+.stage-hint {
+  font-size: 13px;
+  color: var(--muted);
+  text-align: center;
+  line-height: 1.6;
+}
+.stage.my-turn .stage-hint {
+  color: var(--accent);
+  font-weight: 650;
+}
+:root[data-theme="light"] .stage.my-turn .stage-hint {
+  color: #4b731c;
+}
+.miss-dots {
+  display: flex;
+  gap: 5px;
+}
+.miss-dots i {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: var(--panel2);
+  border: 1px solid var(--line);
+  transition: background 0.2s;
+}
+.miss-dots i.on {
+  background: var(--danger);
+  border-color: transparent;
+}
+
+/* Alphabet ------------------------------------------------------------ */
+.alphabet {
+  --cols: 11;
+  --gap: 6px;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--gap);
+  margin-bottom: 14px;
+}
+.key {
+  width: calc((100% - (var(--cols) - 1) * var(--gap)) / var(--cols));
+  min-height: 46px;
+  padding: 0;
+  border-radius: 11px;
+  background: var(--panel2);
+  border: 1px solid var(--line);
+  font-size: 19px;
+  font-weight: 700;
+}
+.alphabet.active .key:not(:disabled) {
+  border-color: #c2ef7455;
+}
+.alphabet.active .key:hover:not(:disabled) {
+  background: var(--accent);
+  color: var(--ink);
+}
+.alphabet:not(.active) .key:disabled:not(.used) {
+  opacity: 0.75;
+  cursor: default;
+}
+.key.used {
+  opacity: 0.28;
+}
+.key.used.hit {
+  background: #c2ef7426;
+  color: var(--accent);
+  opacity: 0.45;
+}
+.key.used.miss {
+  text-decoration: line-through;
+  text-decoration-thickness: 2px;
+  color: var(--danger);
+}
+:root[data-theme="light"] .key.used.hit {
+  color: #4b731c;
+}
+
+/* Full-word guess ----------------------------------------------------- */
+.solve-form {
+  padding: 18px 20px;
+}
+.solve-form > label {
+  margin-bottom: 10px;
+}
+.solve-warning {
+  display: flex;
+  gap: 9px;
+  align-items: flex-start;
+  font-size: 13px;
+  line-height: 1.7;
+  padding: 10px 12px;
+  border-radius: 12px;
+  margin-bottom: 12px;
+  color: #f8c68d;
+  background: #f8c68d14;
+  border: 1px solid #f8c68d40;
+}
+.solve-warning svg {
+  flex-shrink: 0;
+  margin-top: 3px;
+}
+:root[data-theme="light"] .solve-warning {
+  color: #8a5717;
+  background: #fff4e4;
+  border-color: #efcf9f;
+}
+.solve-row {
+  display: flex;
+  gap: 9px;
+}
+.solve-row .primary {
+  flex-shrink: 0;
+  min-height: 50px;
+}
+
+/* Choosing ------------------------------------------------------------ */
+.choose-panel p {
+  font-size: 14px;
+  margin: 8px 0 16px;
+}
+.suggestions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 20px;
+}
+.suggestion {
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 10px 14px;
+  min-height: 42px;
+  font-size: 14px;
+  font-weight: 650;
+}
+.suggestion:hover,
+.suggestion.selected {
+  border-color: var(--accent);
+}
+.suggestion.selected {
+  background: #c2ef7418;
+}
+.secret-input {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+}
+.ready-overlay .gallows {
+  width: 110px;
+}
+
+/* Side panels --------------------------------------------------------- */
+.compact-panel h3 {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+.mini-gallows {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(92px, 1fr));
+  gap: 9px;
+}
+.mini {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 10px 6px;
+  border-radius: 14px;
+  background: var(--bg);
+  border: 1px solid var(--line);
+  text-align: center;
+  min-width: 0;
+}
+.mini.turn {
+  border-color: var(--accent);
+}
+.mini.out {
+  opacity: 0.7;
+}
+.mini.won {
+  border-color: #fbbf24;
+}
+.mini-name {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 12px;
+  font-weight: 650;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+.mini small {
+  font-size: 11px;
+  color: var(--muted);
+}
+.mini.turn small {
+  color: var(--accent);
+}
+.moves ol {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 6px;
+  font-size: 13px;
+}
+.moves li {
+  padding: 6px 10px;
+  border-radius: 9px;
+  background: var(--bg);
+  overflow-wrap: anywhere;
+}
+.moves li.hit {
+  color: var(--accent);
+}
+.moves li.miss {
+  color: var(--danger);
+}
+.moves li.skip {
+  color: var(--muted);
+}
+:root[data-theme="light"] .moves li.hit {
+  color: #4b731c;
+}
+.action-panel .word-banner {
+  margin: 14px 0 0;
+}
+.statistics .score-row {
+  padding: 12px 0;
+  border-bottom: 1px solid var(--line);
+}
+
+/* Responsive ---------------------------------------------------------- */
+@media (max-width: 700px) {
+  .word-slots {
+    gap: 4px;
+    padding: 16px 8px;
+  }
+  .slot {
+    width: min(28px, calc((100% - (var(--n) - 1) * 4px) / var(--n)));
+    height: 36px;
+    font-size: min(20px, calc((100cqw - (var(--n) - 1) * 4px) / var(--n) * 0.75));
+  }
+  /* Keep word, drawing, mistakes and alphabet on one phone screen. */
+  .hang-main .score-strip {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    margin-bottom: 10px;
+    scrollbar-width: none;
+  }
+  .hang-main .score-chip {
+    flex-shrink: 0;
+    padding: 6px 10px;
+  }
+  .hang-main .round-bar {
+    margin-bottom: 8px;
+  }
+  .hang-main .round-bar strong {
+    font-size: 16px;
+  }
+  .stage {
+    gap: 6px;
+    padding: 12px 12px 10px;
+    margin-bottom: 10px;
+  }
+  .stage .gallows {
+    width: 150px;
+  }
+  .miss-line strong {
+    font-size: 15px;
+  }
+  .miss-dots i {
+    width: 10px;
+    height: 10px;
+  }
+  .stage-hint {
+    font-size: 12px;
+  }
+  .alphabet {
+    --cols: 9;
+    --gap: 5px;
+  }
+  .key {
+    min-height: 42px;
+    font-size: 17px;
+    border-radius: 9px;
+  }
+  .solve-form {
+    padding: 15px;
+  }
+}
+@media (max-width: 380px) {
+  .solve-row .primary span {
+    display: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .gallows .part,
+  .gallows circle.part,
+  .gallows .body-group,
+  .slot.open {
+    transition: none;
+    animation: none;
+  }
+  .gallows.hanged .head-group,
+  .gallows.swinging .swing {
+    animation: none;
+  }
+}
