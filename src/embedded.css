@@ -19,3 +19,14 @@
     padding-top: 12px !important;
   }
 }
+/* While a window is open, the page behind it must not scroll. */
+html:has(dialog[open]),
+html:has(dialog[open]) body,
+html:has(.modal-backdrop),
+html:has(.modal-backdrop) body {
+  overflow: hidden;
+}
+dialog,
+.modal-backdrop {
+  overscroll-behavior: contain;
+}

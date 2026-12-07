@@ -148,36 +148,8 @@ function App() {
     localStorage.setItem("mogige.sound", sound ? "on" : "off");
   }, [sound]);
   useEffect(() => {
-    const update = () => {
-      const vv = window.visualViewport;
-      document.documentElement.toggleAttribute(
-        "data-keyboard-open",
-        !!vv && innerHeight - vv.height > 100,
-      );
-      document.documentElement.style.setProperty(
-        "--hub-vh",
-        `${vv?.height || innerHeight}px`,
-      );
-    };
-    let raf = 0,
-      settle = 0;
-    const schedule = () => {
-      cancelAnimationFrame(raf);
-      clearTimeout(settle);
-      raf = requestAnimationFrame(update);
-      settle = window.setTimeout(update, 180);
-    };
     document.documentElement.classList.add("mogige-shell");
-    update();
-    window.addEventListener("resize", schedule);
-    visualViewport?.addEventListener("resize", schedule);
-    return () => {
-      cancelAnimationFrame(raf);
-      clearTimeout(settle);
-      window.removeEventListener("resize", schedule);
-      visualViewport?.removeEventListener("resize", schedule);
-      document.documentElement.classList.remove("mogige-shell");
-    };
+    return () => document.documentElement.classList.remove("mogige-shell");
   }, []);
   useEffect(() => {
     document.documentElement.toggleAttribute("data-hub-playing", !!active);

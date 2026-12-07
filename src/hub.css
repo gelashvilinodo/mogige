@@ -454,6 +454,14 @@
   margin: auto;
   box-shadow: 0 24px 100px #0006;
 }
+/* While a window is open, the page behind it must not scroll. */
+html:has(.hub-dialog[open]),
+html:has(.hub-dialog[open]) body {
+  overflow: hidden;
+}
+.hub-dialog {
+  overscroll-behavior: contain;
+}
 .hub-dialog::backdrop {
   background: #0009;
   backdrop-filter: blur(5px);
@@ -571,12 +579,6 @@
   height: calc(
     100% - var(--hub-header-total) - var(--hub-bar)
   );
-}
-.hub-game-frame {
-  padding-bottom: var(--hub-safe-bottom);
-}
-html[data-keyboard-open] {
-  --hub-safe-bottom: 0px;
 }
 .hub-game-frame iframe {
   display: block;
