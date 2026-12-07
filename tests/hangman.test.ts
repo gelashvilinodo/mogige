@@ -11,6 +11,7 @@ import {
   maxMisses,
   nextChooser,
   score,
+  totalMisses,
   type Game,
 } from "../src/games/hangman/game";
 import { wordsFor } from "../src/games/hangman/words";
@@ -53,15 +54,19 @@ test("word is hidden from guessers until the round ends", () => {
   assert.equal(view(g, "p0", all(g)).rounds[0].word, "ბანანი");
   assert.deepEqual(view(g, "p1", all(g)).rounds[0].mask, Array(6).fill(null));
 });
-test("letters reveal every position, turns rotate, used letters rejected", () => {
+test("a right letter keeps the turn; only a miss passes it on", () => {
   const g = started();
+  assert.deepEqual(g.rounds[0].order, ["p1", "p2"]);
   act(g, "p1", "letter", { letter: "ა" });
   assert.deepEqual(g.rounds[0].mask, [null, "ა", null, "ა", null, null]);
-  assert.equal(g.rounds[0].turn, "p2");
-  assert.throws(() => act(g, "p1", "letter", { letter: "ბ" }), /ჯერი/);
-  assert.throws(() => act(g, "p2", "letter", { letter: "ა" }), /უკვე/);
-  act(g, "p2", "letter", { letter: "ბ" });
-  act(g, "p1", "letter", { letter: "ნ" });
+  assert.equal(g.rounds[0].turn, "p1", "hit: same player again");
+  assert.throws(() => act(g, "p2", "letter", { letter: "ბ" }), /ჯერი/);
+  assert.throws(() => act(g, "p1", "letter", { letter: "ა" }), /უკვე/);
+  act(g, "p1", "letter", { letter: "ბ" });
+  assert.equal(g.rounds[0].turn, "p1");
+  act(g, "p1", "letter", { letter: "გ" });
+  assert.equal(g.rounds[0].turn, "p2", "miss: next player");
+  act(g, "p2", "letter", { letter: "ნ" });
   act(g, "p2", "letter", { letter: "ი" });
   assert.equal(g.phase, "review");
   assert.equal(g.rounds[0].winner, "p2");
@@ -73,24 +78,24 @@ test("letters reveal every position, turns rotate, used letters rejected", () =>
   act(g, "p2", "next");
   assert.equal(g.rounds[1].chooser, "p2");
 });
-test("seven misses hang a player; others continue; all hanged → chooser wins", () => {
+test("one shared drawing: seven misses in total and everyone loses", () => {
   const g = started();
-  const wrong = [..."გდევზთკლმოპჟრ"];
-  for (let i = 0; i < maxMisses; i++) {
-    act(g, "p1", "letter", { letter: wrong[i * 2] });
-    if (i < maxMisses - 1) act(g, "p2", "letter", { letter: wrong[i * 2 + 1] });
-  }
+  const wrong = [..."გდევზთკ"];
+  wrong.slice(0, 6).forEach((letter, i) =>
+    act(g, i % 2 ? "p2" : "p1", "letter", { letter }),
+  );
   const r = g.rounds[0];
-  assert.equal(r.out.p1, "hanged");
-  assert.equal(r.misses.p2, maxMisses - 1);
+  assert.deepEqual(r.misses, { p1: 3, p2: 3 });
+  assert.equal(totalMisses(r), 6);
   assert.equal(g.phase, "playing");
-  assert.equal(r.turn, "p2");
-  act(g, "p2", "letter", { letter: "ს" });
+  assert.deepEqual(r.out, {}, "nobody is out on their own");
+  act(g, "p1", "letter", { letter: "კ" });
   assert.equal(g.phase, "review");
   assert.equal(r.winner, "p0");
   assert.equal(r.reason, "hanged");
-  // Chooser won: choice rotates instead of staying.
-  assert.equal(nextChooser(g), "p1");
+  assert.equal(score(g, "p0"), 1);
+  // The chooser won, so they pick the next word again.
+  assert.equal(nextChooser(g), "p0");
 });
 test("full word: anyone alive, any time; wrong word eliminates", () => {
   const g = started("ბანანი", 4);
@@ -98,12 +103,27 @@ test("full word: anyone alive, any time; wrong word eliminates", () => {
   act(g, "p3", "solve", { word: "ლიმონი" });
   assert.equal(g.rounds[0].out.p3, "wrong-word");
   assert.throws(() => act(g, "p3", "solve", { word: "ბანანი" }), /აღარ/);
-  act(g, "p1", "letter", { letter: "ბ" });
-  assert.equal(g.rounds[0].turn, "p2", "eliminated player is skipped");
-  act(g, "p1", "solve", { word: "ბანანი" });
-  assert.equal(g.rounds[0].winner, "p1");
+  act(g, "p1", "letter", { letter: "გ" });
+  act(g, "p2", "letter", { letter: "დ" });
+  assert.equal(g.rounds[0].turn, "p1", "eliminated player is skipped");
+  act(g, "p2", "solve", { word: "ბანანი" });
+  assert.equal(g.rounds[0].winner, "p2");
   assert.equal(g.rounds[0].reason, "word");
-  assert.equal(view(g, "p2", all(g)).rounds[0].word, "ბანანი");
+  assert.equal(view(g, "p1", all(g)).rounds[0].word, "ბანანი");
+});
+test("turn order changes every round so everyone gets to go first", () => {
+  const g = started("ბანანი", 4);
+  assert.deepEqual(g.rounds[0].order, ["p1", "p2", "p3"]);
+  act(g, "p2", "solve", { word: "ბანანი" });
+  act(g, "p2", "next");
+  act(g, "p2", "word", { word: "ლიმონი" });
+  // p1 went first last time; p0 never has.
+  assert.deepEqual(g.rounds[1].order, ["p0", "p1", "p3"]);
+  assert.equal(g.rounds[1].turn, "p0");
+  act(g, "p0", "solve", { word: "ლიმონი" });
+  act(g, "p0", "next");
+  act(g, "p0", "word", { word: "ბანანი" });
+  assert.deepEqual(g.rounds[2].order, ["p2", "p3", "p1"]);
 });
 test("timer and offline players skip the turn without a miss", () => {
   const g = fixture();

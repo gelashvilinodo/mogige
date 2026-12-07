@@ -1,7 +1,10 @@
 // Shared rules for ჩამოხრჩობანა. The server is authoritative; the client uses
 // the same helpers only to render what the server already decided.
 export const alphabet = [..."აბგდევზთიკლმნოპჟრსტუფქღყშჩცძწჭხჯჰ"];
-/** Head, body, arm, arm, leg, leg — and the seventh miss drops the body. */
+/**
+ * One shared drawing per round: every wrong letter, whoever said it, adds a
+ * part — head, body, arm, arm, leg, leg — and the seventh drops the body.
+ */
 export const maxMisses = 7;
 export const turnOptions = [0, 15, 30] as const;
 export const minimumPlayers = 3;
@@ -51,7 +54,8 @@ export type Move = {
   /** The turn timed out or the player was offline. */
   skipped?: boolean;
 };
-export type Out = "hanged" | "wrong-word";
+/** Only a wrong full word knocks a single player out of a round. */
+export type Out = "wrong-word";
 export type Round = {
   id: string;
   chooser: string;
@@ -60,7 +64,10 @@ export type Round = {
   /** One entry per letter: the letter once revealed, otherwise null. */
   mask: (string | null)[];
   letters: string[];
+  /** Wrong letters per player; their sum is the shared drawing. */
   misses: Record<string, number>;
+  /** Guessers in turn order for this round; it changes every round. */
+  order?: string[];
   out: Record<string, Out>;
   moves: Move[];
   turn?: string;
@@ -106,24 +113,58 @@ export function alive(
 ) {
   return guessers(g, r).filter((p) => !r.out[p.id]);
 }
+/** Wrong letters so far — the shared drawing. */
+export function totalMisses(r: Pick<Round, "misses">) {
+  return Object.values(r.misses).reduce((a, b) => a + b, 0);
+}
+/** This round's guessers in turn order; late joiners go last. */
+export function turnOrder(
+  g: Pick<Game, "players">,
+  r: Pick<Round, "chooser" | "order">,
+) {
+  const ids = guessers(g, r).map((p) => p.id),
+    ordered = (r.order ?? []).filter((id) => ids.includes(id));
+  return [...ordered, ...ids.filter((id) => !ordered.includes(id))];
+}
 /** The next guesser still in the round, cyclically after `after`. */
 export function nextTurn(
   g: Pick<Game, "players">,
-  r: Pick<Round, "chooser" | "out">,
+  r: Pick<Round, "chooser" | "out" | "order">,
   after?: string,
 ) {
-  const list = g.players,
-    start = Math.max(
-      0,
-      list.findIndex((p) => p.id === (after ?? r.chooser)),
-    );
+  const list = turnOrder(g, r),
+    start = after === undefined ? -1 : list.indexOf(after);
   for (let i = 1; i <= list.length; i++) {
-    const p = list[(start + i) % list.length];
-    if (p.id !== r.chooser && !r.out[p.id]) return p.id;
+    const id = list[(start + i + list.length) % list.length];
+    if (!r.out[id]) return id;
   }
   return undefined;
 }
-/** Winner of a guessed round picks next; otherwise the choice rotates. */
+/**
+ * A fresh turn order: whoever went first longest ago (or never) starts, and
+ * the rest follow around the table. Rotates who gets to guess early.
+ */
+export function roundOrder(
+  g: Pick<Game, "players" | "rounds">,
+  chooser: string,
+) {
+  const ids = g.players.filter((p) => p.id !== chooser).map((p) => p.id);
+  if (!ids.length) return [];
+  const lastFirst = (id: string) => {
+    for (let i = g.rounds.length - 1; i >= 0; i--)
+      if (g.rounds[i].order?.[0] === id) return i;
+    return -1;
+  };
+  let start = 0;
+  ids.forEach((id, i) => {
+    if (lastFirst(id) < lastFirst(ids[start])) start = i;
+  });
+  return [...ids.slice(start), ...ids.slice(0, start)];
+}
+/**
+ * The round's winner picks next: a guesser who found the word, or the chooser
+ * again when the drawing was finished. A cancelled round rotates the choice.
+ */
 export function nextChooser(g: Pick<Game, "players" | "rounds" | "settings" | "host">) {
   const last = g.rounds.at(-1);
   if (!last)
@@ -132,7 +173,8 @@ export function nextChooser(g: Pick<Game, "players" | "rounds" | "settings" | "h
       g.players.find((p) => p.id === g.host)?.id ??
       g.players[0]?.id
     );
-  if (last.winner && last.winner !== last.chooser) return last.winner;
+  if (last.winner && g.players.some((p) => p.id === last.winner))
+    return last.winner;
   const i = g.players.findIndex((p) => p.id === last.chooser);
   return g.players[(i + 1) % g.players.length]?.id;
 }

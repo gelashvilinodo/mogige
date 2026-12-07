@@ -24,11 +24,11 @@ import "../draw/style.css";
 import "./style.css";
 import {
   alphabet,
-  alive,
-  guessers,
   maxMisses,
   minimumPlayers,
   nextChooser,
+  totalMisses,
+  turnOrder,
   normalizeWord,
   score,
   turnOptions,
@@ -43,7 +43,7 @@ import {
 } from "./game";
 import { readSession, useRoom } from "./use-room";
 import { wordsFor } from "./words";
-import { PartyCelebration } from "../../victory";
+import { PartyCelebration, buzzSound, successSound } from "../../victory";
 import { useEmbedded, leaveSharedRoom } from "../../embedded";
 function saved(key: string, fallback = "") {
   try {
@@ -118,15 +118,16 @@ function Rules({ close }: { close: () => void }) {
         <p>
           ყველა ხედავს ქართულ ანბანს. შენს ჯერზე აირჩიე ერთი ასო. თუ ის
           სიტყვაშია, ყველა ადგილას გამოჩნდება. უკვე ნათქვამი ასო ფერმკრთალდება.
-          ერთი ასოს შემდეგ ჯერი შემდეგ მოთამაშეზე გადადის.
+          <strong>სწორი ასოს შემდეგ ისევ შენ აგრძელებ</strong> — ჯერი
+          შემდეგ მოთამაშეზე მხოლოდ არასწორ ასოზე გადადის. რიგითობა ყოველ
+          რაუნდში იცვლება, ასე რომ პირველობა ყველას ერგება.
         </p>
-        <h3>შენი ნახატი</h3>
+        <h3>საერთო ნახატი</h3>
         <p>
-          ყველა გამომცნობს თავისი სახრჩობელა აქვს — ორი ხაზი და თოკი უკვე
-          დახატულია. ყოველ შენს არასწორ ასოზე ემატება: თავი, ტანი, ერთი ხელი,
-          მეორე ხელი, ერთი ფეხი, მეორე ფეხი. <strong>მე-7 შეცდომაზე</strong> ტანი
-          ჩამოვარდება, თავი თოკზე რჩება — ჩამოიხრჩე და ამ რაუნდიდან გადიხარ.
-          დანარჩენები აგრძელებენ.
+          ნახატი ერთია ყველასთვის — ორი ხაზი და თოკი უკვე დახატულია. ვისაც არ
+          უნდა შეეშალოს, ემატება: თავი, ტანი, ერთი ხელი, მეორე ხელი, ერთი ფეხი,
+          მეორე ფეხი. ყველას ერთად <strong>7 შეცდომის</strong> უფლება გაქვთ:
+          მე-7-ზე ტანი ჩამოვარდება, თავი თოკზე რჩება და ყველა წააგებს.
         </p>
         <h3>მთლიანი სიტყვა</h3>
         <p>
@@ -136,9 +137,8 @@ function Rules({ close }: { close: () => void }) {
         <h3>ქულები</h3>
         <p>
           ვინც ბოლო ასოს გახსნის ან მთლიან სიტყვას სწორად ჩაწერს, იღებს 1
-          ქულას და შემდეგ სიტყვას თვითონ ჩაიფიქრებს. თუ ყველა ჩამოიხრჩო, ქულა
-          მომფიქრებელს ერგება, შემდეგ სიტყვას კი რიგით მომდევნო მოთამაშე
-          ირჩევს.
+          ქულას და შემდეგ სიტყვას თვითონ ჩაიფიქრებს. თუ ნახატი დასრულდა, ქულა
+          მომფიქრებელს ერგება და შემდეგ სიტყვასაც ისევ ის ჩაიფიქრებს.
         </p>
         <h3>დრო და კავშირი</h3>
         <p>
@@ -152,21 +152,19 @@ function Rules({ close }: { close: () => void }) {
   );
 }
 /** Two lines and a rope are always there; the figure grows with each miss. */
-export function Gallows({
+function Gallows({
   misses,
   hanged,
-  small,
   label,
 }: {
   misses: number;
   hanged?: boolean;
-  small?: boolean;
   label?: string;
 }) {
   const show = (n: number) => (misses >= n ? "on" : "");
   return (
     <svg
-      className={`gallows ${small ? "small" : ""} ${hanged ? "hanged" : misses >= 2 ? "swinging" : ""}`}
+      className={`gallows ${hanged ? "hanged" : misses >= 2 ? "swinging" : ""}`}
       viewBox="0 0 140 150"
       role="img"
       aria-label={
@@ -422,6 +420,21 @@ function App() {
     setConfirm(null);
     window.scrollTo({ top: 0 });
   }, [g?.phase, r?.id]);
+  // A chime for a right letter or word, a buzz for a wrong one — on every
+  // phone. Moves already there on (re)connect stay quiet. The winning move
+  // is left to the fanfare, which only the winner's phone plays.
+  const heard = useRef<{ round?: string; moves: number }>({ moves: -1 });
+  useEffect(() => {
+    if (!r) return;
+    const before = heard.current;
+    heard.current = { round: r.id, moves: r.moves.length };
+    if (before.round !== r.id || before.moves < 0) return;
+    const fresh = r.moves.slice(before.moves).filter((m) => !m.skipped);
+    const last = fresh.at(-1);
+    if (!last || (r.winner && r.winner === me)) return;
+    if (last.hit) successSound();
+    else buzzSound();
+  }, [r?.id, r?.moves.length]);
   useEmbedded(setTheme, () => setRules(true), g?.phase);
   function act(type: string, data: Record<string, unknown> = {}) {
     setError("");
@@ -454,7 +467,9 @@ function App() {
   const name = (id?: string) => g.players.find((p) => p.id === id)?.name;
   const chooser = r?.chooser === me,
     out = r?.out[me!],
-    myMisses = r?.misses[me!] || 0,
+    // One drawing for everyone: every wrong letter counts.
+    shared = r ? totalMisses(r) : 0,
+    drawn = shared >= maxMisses,
     myTurn = g.phase === "playing" && r?.turn === me,
     left = r?.deadline
       ? Math.max(0, Math.ceil((r.deadline - now - offset) / 1000))
@@ -474,6 +489,7 @@ function App() {
         event={r ? `${r.id}:${g.phase}` : g.phase}
         winners={winners}
         player={me}
+        consolation={false}
       />
       <main className={g.phase === "lobby" ? "lobby-main" : "game-main hang-main"}>
         {(error || !connected) && (
@@ -769,39 +785,37 @@ function App() {
                           </span>
                         </div>
                       )}
-                      {chooser ? (
-                        <WordSlots round={r} mine />
-                      ) : (
-                        // Phone order: word, drawing, mistakes, then the
-                        // alphabet — all on one screen; the solve box below.
-                        <div className={`stage panel ${out ? "is-out" : ""} ${myTurn ? "my-turn" : ""}`}>
-                          <WordSlots round={r} />
-                          <Gallows misses={myMisses} hanged={out === "hanged"} />
-                          <div className="miss-line">
-                            <strong>
-                              {out === "hanged"
-                                ? "ჩამოიხრჩე 🪢"
-                                : out === "wrong-word"
-                                  ? "არასწორი სიტყვა — გახვედი"
-                                  : <>შეცდომა <b>{myMisses}</b> / {maxMisses}</>}
-                            </strong>
-                            <div className="miss-dots" aria-hidden="true">
-                              {Array.from({ length: maxMisses }, (_, i) => (
-                                <i key={i} className={i < myMisses ? "on" : ""} />
-                              ))}
-                            </div>
+                      {/* Phone order: word, drawing, mistakes, then the
+                          alphabet — all on one screen; the solve box below. */}
+                      <div className={`stage panel ${out ? "is-out" : ""} ${myTurn ? "my-turn" : ""}`}>
+                        <WordSlots round={r} mine={chooser} />
+                        <Gallows misses={shared} hanged={drawn} />
+                        <div className="miss-line">
+                          <strong>
+                            {drawn
+                              ? "ნახატი დასრულდა 🪢"
+                              : out === "wrong-word"
+                                ? "არასწორი სიტყვა — გახვედი"
+                                : <>საერთო შეცდომა <b>{shared}</b> / {maxMisses}</>}
+                          </strong>
+                          <div className="miss-dots" aria-hidden="true">
+                            {Array.from({ length: maxMisses }, (_, i) => (
+                              <i key={i} className={i < shared ? "on" : ""} />
+                            ))}
                           </div>
-                          {g.phase === "playing" && (
-                            <small className="stage-hint">
-                              {out
+                        </div>
+                        {g.phase === "playing" && (
+                          <small className="stage-hint">
+                            {chooser
+                              ? `ახლა ${name(r.turn)} ირჩევს · ${maxMisses - shared} შეცდომა დარჩათ`
+                              : out
                                 ? "შეგიძლია უყურო, როგორ გააგრძელებენ სხვები."
                                 : myTurn
-                                  ? "შენი ჯერია — აირჩიე ასო 👇"
+                                  ? "შენი ჯერია — სწორ ასოზე ისევ შენ აგრძელებ 👇"
                                   : `დაელოდე შენს ჯერს · ახლა ${name(r.turn)}`}
-                            </small>
-                          )}
-                        </div>
-                      )}
+                          </small>
+                        )}
+                      </div>
                       {g.phase === "playing" && (
                         <Keyboard
                           round={r}
@@ -826,7 +840,9 @@ function App() {
                       </span>
                       <h2>
                         {r.reason === "hanged"
-                          ? "ყველა ჩამოიხრჩო!"
+                          ? drawn
+                            ? "ნახატი დასრულდა — ყველამ წააგო!"
+                            : "ყველა გავიდა თამაშიდან!"
                           : r.reason === "word"
                             ? `${name(r.winner)} სიტყვა გამოიცნო!`
                             : r.reason === "letters"
@@ -870,43 +886,36 @@ function App() {
                   {g.phase !== "choosing" && (
                     <section className="panel compact-panel">
                       <h3>
-                        <Users size={16} /> გამომცნობები
+                        <Users size={16} /> ამ რაუნდის რიგი
                       </h3>
-                      <div className="mini-gallows">
-                        {guessers(g, r).map((p) => (
-                          <div
-                            key={p.id}
-                            className={`mini ${r.turn === p.id ? "turn" : ""} ${r.out[p.id] ? "out" : ""} ${r.winner === p.id ? "won" : ""}`}
-                          >
-                            <Gallows
-                              small
-                              misses={r.misses[p.id] || 0}
-                              hanged={r.out[p.id] === "hanged"}
-                            />
-                            <span className="mini-name">
+                      <ol className="turn-order">
+                        {turnOrder(g, r).map((id) => {
+                          const p = g.players.find((x) => x.id === id)!;
+                          return (
+                            <li
+                              key={id}
+                              className={`${r.turn === id ? "turn" : ""} ${r.out[id] ? "out" : ""} ${r.winner === id ? "won" : ""}`}
+                            >
                               <span className={`presence-dot ${p.online ? "online" : ""}`} />
-                              {p.name}
-                              {p.id === me && " (შენ)"}
-                            </span>
-                            <small>
-                              {r.winner === p.id
-                                ? "გამარჯვებული 🏆"
-                                : r.out[p.id] === "hanged"
-                                  ? "ჩამოიხრჩო"
-                                  : r.out[p.id] === "wrong-word"
+                              <span className="order-name">
+                                {p.name}
+                                {id === me && " (შენ)"}
+                              </span>
+                              <small>
+                                {r.winner === id
+                                  ? "გამარჯვებული 🏆"
+                                  : r.out[id]
                                     ? "არასწორი სიტყვა"
-                                    : r.turn === p.id
+                                    : r.turn === id
                                       ? "ახლა ირჩევს…"
-                                      : `${r.misses[p.id] || 0}/${maxMisses}`}
-                            </small>
-                          </div>
-                        ))}
-                      </div>
-                      {g.phase === "playing" && (
-                        <p className="hint">
-                          თამაშში რჩება {alive(g, r).length} გამომცნობი.
-                        </p>
-                      )}
+                                      : r.misses[id]
+                                        ? `${r.misses[id]} შეცდომა`
+                                        : ""}
+                              </small>
+                            </li>
+                          );
+                        })}
+                      </ol>
                     </section>
                   )}
                   {r.moves.length > 0 && (
