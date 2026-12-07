@@ -68,6 +68,16 @@
   stroke: var(--danger);
   stroke-width: 2.5;
 }
+/* Both swings pivot where the rope meets the beam. */
+.gallows .swing,
+.gallows .head-group {
+  transform-box: view-box;
+  transform-origin: 88px 10px;
+}
+/* Once the body is drawn, the figure starts a slow, smooth swing. */
+.gallows.swinging .swing {
+  animation: swing 5s ease-in-out 0.5s infinite;
+}
 .gallows .body-group {
   transform-box: view-box;
   transform-origin: 88px 118px;
@@ -80,48 +90,46 @@
   transform: translate(-32px, 22px) rotate(90deg);
   opacity: 0.55;
 }
-.gallows .head-group {
-  transform-box: view-box;
-  transform-origin: 88px 30px;
-}
 .gallows.hanged .head-group {
-  animation: sway 2.6s ease-in-out 0.9s infinite;
+  animation: swing 3.6s ease-in-out 0.9s infinite;
 }
 .gallows.hanged .head {
   stroke: var(--danger);
 }
-@keyframes sway {
+/* Starts and ends at rest, so it eases in without a jump. */
+@keyframes swing {
   0%,
   100% {
-    transform: rotate(-6deg);
+    transform: rotate(0deg);
   }
-  50% {
-    transform: rotate(6deg);
+  25% {
+    transform: rotate(4deg);
+  }
+  75% {
+    transform: rotate(-4deg);
   }
 }
 
 /* Word ---------------------------------------------------------------- */
 .word-slots {
+  container-type: inline-size;
   display: flex;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
   justify-content: center;
-  gap: 10px 22px;
+  gap: 6px;
   padding: 22px 12px;
   margin-bottom: 14px;
   background: var(--panel);
   border: 1px solid var(--line);
   border-radius: 20px;
 }
-.word-group {
-  display: flex;
-  gap: 6px;
-}
+/* Slots shrink so even a long word stays on one line. */
 .slot {
-  width: 34px;
+  width: min(34px, calc((100% - (var(--n) - 1) * 6px) / var(--n)));
   height: 46px;
   display: grid;
   place-items: center;
-  font-size: 24px;
+  font-size: min(24px, calc((100cqw - (var(--n) - 1) * 6px) / var(--n) * 0.75));
   font-weight: 750;
   border-bottom: 3px solid var(--line);
   color: var(--text);
@@ -144,43 +152,60 @@
   }
 }
 
-/* My gallows ---------------------------------------------------------- */
-.my-gallows {
+/* The guesser's stage: word, drawing, mistakes ------------------------ */
+.stage {
   display: flex;
+  flex-direction: column;
   align-items: center;
-  gap: 22px;
-  padding: 18px 22px;
-  margin-bottom: 14px;
+  gap: 10px;
+  padding: 16px 18px 14px;
+  margin-bottom: 12px;
   transition:
     border-color 0.2s,
     box-shadow 0.2s;
 }
-.my-gallows.my-turn {
+.stage .word-slots {
+  background: none;
+  border: 0;
+  padding: 0;
+  margin: 0;
+  width: 100%;
+}
+.stage .gallows {
+  width: 210px;
+}
+.stage.my-turn {
   border-color: var(--accent);
   box-shadow: 0 0 0 4px #c2ef7420;
 }
-.my-gallows.is-out {
+.stage.is-out {
   border-color: color-mix(in srgb, var(--danger) 45%, transparent);
 }
-.gallows-status {
+.miss-line {
   display: flex;
-  flex-direction: column;
-  gap: 7px;
-  min-width: 0;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 8px 14px;
 }
-.gallows-status strong {
-  font-size: 18px;
+.miss-line strong {
+  font-size: 17px;
 }
-.gallows-status small {
+.miss-line b {
+  color: var(--danger);
+  font-size: 20px;
+}
+.stage-hint {
   font-size: 13px;
   color: var(--muted);
-  line-height: 1.7;
+  text-align: center;
+  line-height: 1.6;
 }
-.my-gallows.my-turn .gallows-status small {
+.stage.my-turn .stage-hint {
   color: var(--accent);
   font-weight: 650;
 }
-:root[data-theme="light"] .my-gallows.my-turn .gallows-status small {
+:root[data-theme="light"] .stage.my-turn .stage-hint {
   color: #4b731c;
 }
 .miss-dots {
@@ -407,26 +432,48 @@
 /* Responsive ---------------------------------------------------------- */
 @media (max-width: 700px) {
   .word-slots {
-    gap: 8px 16px;
+    gap: 4px;
     padding: 16px 8px;
   }
   .slot {
-    width: 26px;
-    height: 38px;
-    font-size: 19px;
+    width: min(28px, calc((100% - (var(--n) - 1) * 4px) / var(--n)));
+    height: 36px;
+    font-size: min(20px, calc((100cqw - (var(--n) - 1) * 4px) / var(--n) * 0.75));
   }
-  .word-group {
-    gap: 4px;
+  /* Keep word, drawing, mistakes and alphabet on one phone screen. */
+  .hang-main .score-strip {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    margin-bottom: 10px;
+    scrollbar-width: none;
   }
-  .my-gallows {
-    gap: 14px;
-    padding: 12px 14px;
+  .hang-main .score-chip {
+    flex-shrink: 0;
+    padding: 6px 10px;
   }
-  .my-gallows .gallows {
-    width: 96px;
+  .hang-main .round-bar {
+    margin-bottom: 8px;
   }
-  .gallows-status strong {
+  .hang-main .round-bar strong {
     font-size: 16px;
+  }
+  .stage {
+    gap: 6px;
+    padding: 12px 12px 10px;
+    margin-bottom: 10px;
+  }
+  .stage .gallows {
+    width: 150px;
+  }
+  .miss-line strong {
+    font-size: 15px;
+  }
+  .miss-dots i {
+    width: 10px;
+    height: 10px;
+  }
+  .stage-hint {
+    font-size: 12px;
   }
   .alphabet {
     --cols: 9;
@@ -442,10 +489,6 @@
   }
 }
 @media (max-width: 380px) {
-  .slot {
-    width: 22px;
-    font-size: 17px;
-  }
   .solve-row .primary span {
     display: none;
   }
@@ -458,7 +501,8 @@
     transition: none;
     animation: none;
   }
-  .gallows.hanged .head-group {
+  .gallows.hanged .head-group,
+  .gallows.swinging .swing {
     animation: none;
   }
 }

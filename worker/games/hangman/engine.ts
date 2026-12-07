@@ -135,7 +135,7 @@ export function command(
       const word = normalizeWord(b.word);
       ensure(
         validWord(word),
-        "მხოლოდ ქართული ასოები — 2-დან 30 სიმბოლომდე",
+        "მხოლოდ ერთი სიტყვა ქართული ასოებით — 2-დან 30 ასომდე, ჰარის გარეშე",
       );
       r.word = word;
       r.mask = maskOf(word, []);
@@ -174,7 +174,7 @@ export function command(
       ensure(!r.out[id], "შენ ამ რაუნდში აღარ თამაშობ");
       ensure(typeof b.word === "string", "ჩაწერე მთლიანი სიტყვა");
       const word = normalizeWord(b.word);
-      ensure(validWord(word), "ჩაწერე სიტყვა ქართული ასოებით");
+      ensure(validWord(word), "ჩაწერე ერთი სიტყვა ქართული ასოებით");
       const hit = word === r.word;
       r.moves.push({ player: id, at: now, word, hit });
       if (hit) return endRound(g, r, id, "word", now);

@@ -36,7 +36,7 @@ export type Round = {
   chooser: string;
   /** Hidden from guessers until the round ends. */
   word?: string;
-  /** One entry per character: a revealed letter, " " for a gap, or null. */
+  /** One entry per letter: the letter once revealed, otherwise null. */
   mask: (string | null)[];
   letters: string[];
   misses: Record<string, number>;
@@ -64,19 +64,14 @@ export type Game = {
   version: number;
 };
 export function normalizeWord(value: string) {
-  return value.trim().replace(/\s+/g, " ").toLocaleLowerCase("ka");
+  return value.trim().toLocaleLowerCase("ka");
 }
+/** One word only: Georgian letters, no spaces, 2–30 letters. */
 export function validWord(value: string) {
-  return (
-    /^[ა-ჰ]+( [ა-ჰ]+)*$/.test(value) &&
-    value.replace(/ /g, "").length >= 2 &&
-    value.length <= 30
-  );
+  return /^[ა-ჰ]{2,30}$/.test(value);
 }
 export function maskOf(word: string, letters: string[]) {
-  return [...word].map((c) =>
-    c === " " ? " " : letters.includes(c) ? c : null,
-  );
+  return [...word].map((c) => (letters.includes(c) ? c : null));
 }
 export function score(g: Pick<Game, "rounds">, id: string) {
   return g.rounds.filter((r) => r.winner === id).length;

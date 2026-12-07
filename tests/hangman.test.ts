@@ -32,6 +32,7 @@ test("minimum players, host-only start, chooser picks", () => {
   assert.equal(g.rounds[0].chooser, "p0");
   assert.throws(() => act(g, "p1", "word", { word: "კატა" }), /სხვა/);
   assert.throws(() => act(g, "p0", "word", { word: "cat" }), /ქართული/);
+  assert.throws(() => act(g, "p0", "word", { word: "ზღვის ცხენი" }), /ერთი სიტყვა/);
   act(g, "p0", "word", { word: "  კატა " });
   assert.equal(g.phase, "playing");
   assert.equal(g.rounds[0].turn, "p1");

@@ -106,7 +106,8 @@ function Rules({ close }: { close: () => void }) {
     <Modal title="როგორ ვითამაშოთ" onClose={close}>
       <div className="rules">
         <p>
-          ერთი მოთამაშე ჩაიფიქრებს სიტყვას — შემოთავაზებულს ან საკუთარს.
+          ერთი მოთამაშე ჩაიფიქრებს ერთ სიტყვას — შემოთავაზებულს ან საკუთარს
+          (ჰარის გარეშე).
           დანარჩენები ცდილობენ მის გამოცნობას. საჭიროა მინიმუმ {minimumPlayers}{" "}
           მოთამაშე.
         </p>
@@ -162,7 +163,7 @@ export function Gallows({
   const show = (n: number) => (misses >= n ? "on" : "");
   return (
     <svg
-      className={`gallows ${small ? "small" : ""} ${hanged ? "hanged" : ""}`}
+      className={`gallows ${small ? "small" : ""} ${hanged ? "hanged" : misses >= 2 ? "swinging" : ""}`}
       viewBox="0 0 140 150"
       role="img"
       aria-label={
@@ -173,54 +174,50 @@ export function Gallows({
       }
     >
       <path className="frame" d="M22 144V10M22 10h66" />
-      <path className="rope" d="M88 10v20" />
-      <g className="head-group">
-        <circle className={`part head ${show(1)}`} cx="88" cy="42" r="12" />
-        {hanged && (
-          <path className="eyes" d="M81 38l5 5m0-5-5 5M90 38l5 5m0-5-5 5" />
-        )}
-      </g>
-      <g className="body-group">
-        <path className={`part ${show(2)}`} d="M88 54v38" pathLength={1} />
-        <path className={`part ${show(3)}`} d="M88 63 70 80" pathLength={1} />
-        <path className={`part ${show(4)}`} d="M88 63l18 17" pathLength={1} />
-        <path className={`part ${show(5)}`} d="M88 92 73 118" pathLength={1} />
-        <path className={`part ${show(6)}`} d="M88 92l15 26" pathLength={1} />
+      {/* The whole figure swings from the beam once it has a body; when
+          hanged, only the rope and head keep swaying while the body lies. */}
+      <g className="swing">
+        <g className="head-group">
+          <path className="rope" d="M88 10v20" />
+          <circle className={`part head ${show(1)}`} cx="88" cy="42" r="12" />
+          {hanged && (
+            <path className="eyes" d="M81 38l5 5m0-5-5 5M90 38l5 5m0-5-5 5" />
+          )}
+        </g>
+        <g className="body-group">
+          <path className={`part ${show(2)}`} d="M88 54v38" pathLength={1} />
+          <path className={`part ${show(3)}`} d="M88 63 70 80" pathLength={1} />
+          <path className={`part ${show(4)}`} d="M88 63l18 17" pathLength={1} />
+          <path className={`part ${show(5)}`} d="M88 92 73 118" pathLength={1} />
+          <path className={`part ${show(6)}`} d="M88 92l15 26" pathLength={1} />
+        </g>
       </g>
     </svg>
   );
 }
 function WordSlots({ round, mine }: { round: Round; mine?: boolean }) {
   const chars = round.word && mine ? [...round.word] : round.mask;
-  const groups: { c: string | null; i: number }[][] = [[]];
-  chars.forEach((c, i) => {
-    if (c === " ") groups.push([]);
-    else groups.at(-1)!.push({ c, i });
-  });
   return (
     <div
       className="word-slots"
+      style={{ "--n": chars.length } as React.CSSProperties}
       aria-label={
         round.mask.every((c) => c !== null)
           ? `სიტყვა: ${round.mask.join("")}`
-          : `${round.mask.filter((c) => c !== " ").length} ასოიანი სიტყვა`
+          : `${round.mask.length} ასოიანი სიტყვა`
       }
     >
-      {groups.map((g, gi) => (
-        <span className="word-group" key={gi}>
-          {g.map(({ c, i }) => {
-            const open = round.mask[i] !== null;
-            return (
-              <span
-                key={i}
-                className={`slot ${open ? "open" : ""} ${mine && !open ? "secret" : ""}`}
-              >
-                {c ?? ""}
-              </span>
-            );
-          })}
-        </span>
-      ))}
+      {chars.map((c, i) => {
+        const open = round.mask[i] !== null;
+        return (
+          <span
+            key={i}
+            className={`slot ${open ? "open" : ""} ${mine && !open ? "secret" : ""}`}
+          >
+            {c ?? ""}
+          </span>
+        );
+      })}
     </div>
   );
 }
@@ -290,7 +287,7 @@ function SolveForm({
           autoCorrect="off"
           spellCheck={false}
           placeholder="ჩაწერე მთლიანი სიტყვა"
-          onChange={(e) => setText(e.target.value)}
+          onChange={(e) => setText(e.target.value.replace(/\s/g, ""))}
         />
         <button className="primary" disabled={!connected || !ok}>
           <Send size={18} />
@@ -318,7 +315,10 @@ function ChooseWord({
         <Lightbulb size={26} />
       </span>
       <h2>შენ ჩაიფიქრებ სიტყვას</h2>
-      <p>აირჩიე შემოთავაზებული ან ჩაწერე საკუთარი. სხვები მას ვერ დაინახავენ.</p>
+      <p>
+        აირჩიე შემოთავაზებული ან ჩაწერე საკუთარი — მხოლოდ ერთი სიტყვა. სხვები
+        მას ვერ დაინახავენ.
+      </p>
       <div className="suggestions">
         {ideas.map((w) => (
           <button
@@ -356,7 +356,7 @@ function ChooseWord({
               autoCorrect="off"
               spellCheck={false}
               placeholder="მაგალითად: ზღარბი"
-              onChange={(e) => setText(e.target.value)}
+              onChange={(e) => setText(e.target.value.replace(/\s/g, ""))}
             />
             <button
               type="button"
@@ -368,9 +368,8 @@ function ChooseWord({
             </button>
           </div>
           <span className="hint">
-            {text && !ok
-              ? "მხოლოდ ქართული ასოები (შეიძლება ჰარიც) — 2-დან 30 სიმბოლომდე."
-              : "მხოლოდ ქართული ასოები, 2–30 სიმბოლო."}
+            მხოლოდ ერთი სიტყვა ქართული ასოებით, ჰარის გარეშე — 2-დან 30
+            ასომდე.
           </span>
         </label>
         <button className="primary full" disabled={!connected || !ok}>
@@ -737,35 +736,37 @@ function App() {
                           </span>
                         </div>
                       )}
-                      <WordSlots round={r} mine={chooser} />
-                      {!chooser && (
-                        <div className={`my-gallows panel ${out ? "is-out" : ""} ${myTurn ? "my-turn" : ""}`}>
+                      {chooser ? (
+                        <WordSlots round={r} mine />
+                      ) : (
+                        // Phone order: word, drawing, mistakes, then the
+                        // alphabet — all on one screen; the solve box below.
+                        <div className={`stage panel ${out ? "is-out" : ""} ${myTurn ? "my-turn" : ""}`}>
+                          <WordSlots round={r} />
                           <Gallows misses={myMisses} hanged={out === "hanged"} />
-                          <div className="gallows-status">
-                            <span className="eyebrow">შენი ნახატი</span>
+                          <div className="miss-line">
                             <strong>
                               {out === "hanged"
                                 ? "ჩამოიხრჩე 🪢"
                                 : out === "wrong-word"
                                   ? "არასწორი სიტყვა — გახვედი"
-                                  : `${myMisses} / ${maxMisses} შეცდომა`}
+                                  : <>შეცდომა <b>{myMisses}</b> / {maxMisses}</>}
                             </strong>
                             <div className="miss-dots" aria-hidden="true">
                               {Array.from({ length: maxMisses }, (_, i) => (
                                 <i key={i} className={i < myMisses ? "on" : ""} />
                               ))}
                             </div>
-                            {g.phase === "playing" && !out && (
-                              <small>
-                                {myTurn
-                                  ? "აირჩიე ასო ქვემოთ 👇"
-                                  : `დაელოდე შენს ჯერს · ახლა ${name(r.turn)}`}
-                              </small>
-                            )}
-                            {g.phase === "playing" && out && (
-                              <small>შეგიძლია უყურო, როგორ გააგრძელებენ სხვები.</small>
-                            )}
                           </div>
+                          {g.phase === "playing" && (
+                            <small className="stage-hint">
+                              {out
+                                ? "შეგიძლია უყურო, როგორ გააგრძელებენ სხვები."
+                                : myTurn
+                                  ? "შენი ჯერია — აირჩიე ასო 👇"
+                                  : `დაელოდე შენს ჯერს · ახლა ${name(r.turn)}`}
+                            </small>
+                          )}
                         </div>
                       )}
                       {g.phase === "playing" && (
